@@ -6,6 +6,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   User,
   Mail,
@@ -39,7 +40,8 @@ const ProfilePage = () => {
   const [formData, setFormData] = useState(null);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState('');
-  const uploadRef = useRef(null);
+  const profileUploadRef = useRef(null);
+  const kycUploadRef = useRef(null);
 
   useEffect(() => {
     if (!user) return;
@@ -53,6 +55,7 @@ const ProfilePage = () => {
       income: user.income || user.salary || 0,
       interests: user.interests || [],
       kycStatus: user.kycStatus || user.kyc_status || 'PENDING',
+      profileImageUrl: user.profileImageUrl || user.profileImage || '',
       kycImageUrl: user.kycImageUrl || '',
       cibilScore: user.cibilScore || 0,
       existingLoans: user.existingLoans || 0,
@@ -88,13 +91,27 @@ const ProfilePage = () => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleUploadClick = () => {
-    if (uploadRef.current) {
-      uploadRef.current.click();
+  const handleProfileUploadClick = () => {
+    if (profileUploadRef.current) {
+      profileUploadRef.current.click();
     }
   };
 
-  const handleFileChange = (event) => {
+  const handleKycUploadClick = () => {
+    if (kycUploadRef.current) {
+      kycUploadRef.current.click();
+    }
+  };
+
+  const handleProfileFileChange = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const previewUrl = URL.createObjectURL(file);
+    handleInputChange('profileImageUrl', previewUrl);
+  };
+
+  const handleKycFileChange = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -120,6 +137,8 @@ const ProfilePage = () => {
       interests: formData.interests,
       kycStatus: formData.kycStatus,
       kyc_status: formData.kycStatus,
+      profileImageUrl: formData.profileImageUrl,
+      profileImage: formData.profileImageUrl,
       kycImageUrl: formData.kycImageUrl,
       salary: formData.income,
     };
@@ -139,7 +158,7 @@ const ProfilePage = () => {
 
   return (
     <DashboardLayout>
-      <div className="max-w-6xl mx-auto space-y-10 animate-in fade-in duration-500 pb-20">
+      <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 space-y-10 animate-in fade-in duration-500 pb-20">
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
             <h1 className="text-4xl font-black text-slate-900 tracking-tight">Profile Settings</h1>
@@ -177,9 +196,9 @@ const ProfilePage = () => {
 
               <div className="relative inline-block mb-8 mt-4">
                 <div className="w-32 h-32 bg-indigo-600 rounded-[40px] flex items-center justify-center text-white text-4xl font-black mx-auto shadow-2xl shadow-indigo-200 rotate-3 group-hover:rotate-0 transition-transform overflow-hidden">
-                  {formData.kycImageUrl ? (
+                  {formData.profileImageUrl ? (
                     <img
-                      src={formData.kycImageUrl}
+                      src={formData.profileImageUrl}
                       className="w-full h-full object-cover rounded-[40px]"
                       alt="Profile"
                     />
@@ -189,16 +208,16 @@ const ProfilePage = () => {
                 </div>
                 <button
                   type="button"
-                  onClick={handleUploadClick}
+                  onClick={handleProfileUploadClick}
                   className="absolute -bottom-3 -right-3 p-3 bg-white rounded-2xl shadow-xl border border-slate-100 text-indigo-600 hover:scale-110 transition-transform"
                 >
                   <Camera size={20} />
                 </button>
                 <input
-                  ref={uploadRef}
+                  ref={profileUploadRef}
                   type="file"
                   accept="image/*"
-                  onChange={handleFileChange}
+                  onChange={handleProfileFileChange}
                   className="hidden"
                 />
               </div>
@@ -238,8 +257,16 @@ const ProfilePage = () => {
 
           {/* Right Column */}
           <div className="lg:col-span-8 space-y-10">
+            <AnimatePresence mode="wait">
             {activeTab === 'PERSONAL' && (
-              <div className="bg-white p-10 rounded-[48px] shadow-sm border border-slate-100 animate-in slide-in-from-right-4">
+              <motion.div
+                key="personal"
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -16 }}
+                transition={{ duration: 0.2 }}
+                className="bg-white p-10 rounded-[48px] shadow-sm border border-slate-100"
+              >
                 <h3 className="text-2xl font-bold text-slate-900 mb-8 flex items-center gap-3">
                   <User className="text-indigo-600" /> Personal Details
                 </h3>
@@ -326,11 +353,18 @@ const ProfilePage = () => {
                     <Lock size={18} /> Change Password
                   </button>
                 </div>
-              </div>
+              </motion.div>
             )}
 
             {activeTab === 'FINANCIAL' && (
-              <div className="bg-white p-10 rounded-[48px] shadow-sm border border-slate-100 animate-in slide-in-from-right-4">
+              <motion.div
+                key="financial"
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -16 }}
+                transition={{ duration: 0.2 }}
+                className="bg-white p-10 rounded-[48px] shadow-sm border border-slate-100"
+              >
                 <h3 className="text-2xl font-bold text-slate-900 mb-8 flex items-center gap-3">
                   <Briefcase className="text-indigo-600" /> Professional & Interests
                 </h3>
@@ -394,11 +428,18 @@ const ProfilePage = () => {
                     ))}
                   </div>
                 </div>
-              </div>
+              </motion.div>
             )}
 
             {activeTab === 'KYC' && (
-              <div className="bg-white p-10 rounded-[48px] shadow-sm border border-slate-100 animate-in slide-in-from-right-4">
+              <motion.div
+                key="kyc"
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -16 }}
+                transition={{ duration: 0.2 }}
+                className="bg-white p-10 rounded-[48px] shadow-sm border border-slate-100"
+              >
                 <div className="flex justify-between items-center mb-10">
                   <h3 className="text-2xl font-bold text-slate-900 flex items-center gap-3">
                     <Upload className="text-indigo-600" /> Identity Verification
@@ -422,7 +463,7 @@ const ProfilePage = () => {
                     </p>
                     <button
                       type="button"
-                      onClick={handleUploadClick}
+                      onClick={handleKycUploadClick}
                       className="p-10 border-4 border-dashed border-slate-100 rounded-[48px] flex flex-col items-center justify-center gap-4 hover:border-indigo-200 transition-all cursor-pointer group bg-slate-50/50 w-full"
                     >
                       <div className="w-16 h-16 bg-white rounded-3xl flex items-center justify-center text-indigo-600 shadow-sm group-hover:scale-110 transition-transform">
@@ -433,6 +474,13 @@ const ProfilePage = () => {
                         <p className="text-xs text-slate-400 mt-1">PNG, JPG or PDF up to 10MB</p>
                       </div>
                     </button>
+                    <input
+                      ref={kycUploadRef}
+                      type="file"
+                      accept=".png,.jpg,.jpeg,.pdf,image/*"
+                      onChange={handleKycFileChange}
+                      className="hidden"
+                    />
                   </div>
 
                   <div className="space-y-6">
@@ -472,8 +520,9 @@ const ProfilePage = () => {
                     </p>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             )}
+            </AnimatePresence>
 
             <div className="flex items-center justify-between gap-4 mt-6">
               <p className="text-sm text-slate-500">{saveMessage}</p>

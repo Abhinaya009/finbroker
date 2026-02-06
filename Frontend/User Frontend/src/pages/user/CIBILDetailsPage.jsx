@@ -9,15 +9,14 @@ import { useAuth } from '../../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
 import { 
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, 
-  ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell 
+  XAxis, YAxis, CartesianGrid, Tooltip, 
+  ResponsiveContainer, LineChart, Line
 } from 'recharts';
 import { 
   ShieldCheck, TrendingUp, AlertCircle, Info, Download, 
-  FileText, Bell, Calendar, Target, Award, Zap, 
-  CheckCircle, XCircle, Clock, Eye, RefreshCw,
-  CreditCard, IndianRupee, Activity, ArrowUp, ArrowDown,
-  HelpCircle, Lock, Sparkles, ChevronRight
+  Calendar, Target, Award, Zap, 
+  Clock, RefreshCw, Activity, ArrowUp,
+  HelpCircle, ChevronRight
 } from 'lucide-react';
 import { MOCK_CIBIL_HISTORY, MOCK_CREDIT_BREAKDOWN, CREDIT_HEALTH_INDICATORS } from '../../constants/mockData';
 
@@ -48,31 +47,6 @@ const CIBILDetailsPage = () => {
     console.log('Download CIBIL Report');
   };
 
-  const handleRequestFullReport = () => {
-    alert('Redirecting to request full detailed CIBIL report...');
-    console.log('Request Full Report');
-  };
-
-  const handleDisputeError = () => {
-    alert('Opening dispute form for credit report errors...');
-    console.log('Dispute Error');
-  };
-
-  const handleMonitorCredit = () => {
-    alert('Enabling credit monitoring alerts...');
-    console.log('Monitor Credit');
-  };
-
-  const handleScoreSimulator = () => {
-    alert('Opening credit score simulator...');
-    console.log('Score Simulator');
-  };
-
-  const handleImprovementPlan = () => {
-    alert('Generating personalized credit improvement plan...');
-    console.log('Improvement Plan');
-  };
-
   const handleViewRecommendations = () => {
     navigate('/recommendations');
   };
@@ -86,23 +60,6 @@ const CIBILDetailsPage = () => {
     alert('Refreshing credit score data...');
     console.log('Refresh credit data');
   };
-
-  // Data
-  const breakdownData = [
-    { category: 'Payment History', score: MOCK_CREDIT_BREAKDOWN.paymentHistory, weight: '35%', color: '#10b981' },
-    { category: 'Credit Utilization', score: MOCK_CREDIT_BREAKDOWN.creditUtilization, weight: '30%', color: '#f59e0b' },
-    { category: 'Credit Mix', score: MOCK_CREDIT_BREAKDOWN.creditMix, weight: '15%', color: '#6366f1' },
-    { category: 'Account Age', score: MOCK_CREDIT_BREAKDOWN.accountAge, weight: '10%', color: '#8b5cf6' },
-    { category: 'Inquiries', score: MOCK_CREDIT_BREAKDOWN.inquiries, weight: '10%', color: '#ec4899' },
-  ];
-
-  const pieData = breakdownData.map(item => ({
-    name: item.category,
-    value: parseInt(item.weight),
-    color: item.color
-  }));
-
-  const COLORS = ['#10b981', '#f59e0b', '#6366f1', '#8b5cf6', '#ec4899'];
 
   const scoreComparison = [
     { range: '800-900', label: 'Excellent', percentage: 25, color: 'emerald' },
@@ -127,7 +84,7 @@ const CIBILDetailsPage = () => {
     },
     {
       q: 'Can I dispute errors on my credit report?',
-      a: 'Yes, you have the right to dispute any inaccurate or incomplete information on your credit report. Click the "Dispute Error" button above to start the process. The credit bureau must investigate within 30 days and correct any verified errors.',
+        a: 'Yes, you have the right to dispute any inaccurate or incomplete information on your credit report. You can contact the credit bureau directly to start the dispute process. The credit bureau must investigate within 30 days and correct any verified errors.',
     },
     {
       q: 'What factors hurt my credit score the most?',
@@ -135,7 +92,7 @@ const CIBILDetailsPage = () => {
     },
     {
       q: 'How can I improve my credit score quickly?',
-      a: 'Pay all bills on time, reduce credit card balances below 30% utilization, don\'t close old credit accounts, avoid applying for multiple loans simultaneously, and regularly check your report for errors. Use our Credit Score Simulator to see projected improvements.',
+        a: 'Pay all bills on time, reduce credit card balances below 30% utilization, don\'t close old credit accounts, avoid applying for multiple loans simultaneously, and regularly check your report for errors to ensure accuracy.',
     },
   ];
 
@@ -160,13 +117,6 @@ const CIBILDetailsPage = () => {
             >
               <Download size={18} />
               Download Report
-            </button>
-            <button 
-              onClick={handleMonitorCredit}
-              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-xl hover:from-indigo-700 hover:to-indigo-800 transition-all shadow-lg hover:shadow-xl font-bold"
-            >
-              <Bell size={18} />
-              Monitor Credit
             </button>
             <button 
               onClick={handleRefresh}
@@ -254,120 +204,6 @@ const CIBILDetailsPage = () => {
                 <p className="text-3xl font-bold">6-8 months</p>
                 <p className="text-indigo-300 text-sm mt-2">With consistent habits</p>
               </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Quick Actions Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <button 
-            onClick={handleRequestFullReport}
-            className="bg-gradient-to-br from-blue-500 to-blue-700 text-white p-6 rounded-2xl hover:shadow-xl transition-all group"
-          >
-            <FileText size={32} className="mb-3 group-hover:scale-110 transition-transform" />
-            <p className="font-bold text-lg">Full Report</p>
-            <p className="text-blue-100 text-sm mt-1">Detailed analysis</p>
-          </button>
-          <button 
-            onClick={handleScoreSimulator}
-            className="bg-gradient-to-br from-purple-500 to-purple-700 text-white p-6 rounded-2xl hover:shadow-xl transition-all group"
-          >
-            <Sparkles size={32} className="mb-3 group-hover:scale-110 transition-transform" />
-            <p className="font-bold text-lg">Simulator</p>
-            <p className="text-purple-100 text-sm mt-1">See projections</p>
-          </button>
-          <button 
-            onClick={handleDisputeError}
-            className="bg-gradient-to-br from-amber-500 to-amber-700 text-white p-6 rounded-2xl hover:shadow-xl transition-all group"
-          >
-            <AlertCircle size={32} className="mb-3 group-hover:scale-110 transition-transform" />
-            <p className="font-bold text-lg">Dispute</p>
-            <p className="text-amber-100 text-sm mt-1">Report errors</p>
-          </button>
-          <button 
-            onClick={handleImprovementPlan}
-            className="bg-gradient-to-br from-emerald-500 to-emerald-700 text-white p-6 rounded-2xl hover:shadow-xl transition-all group"
-          >
-            <Award size={32} className="mb-3 group-hover:scale-110 transition-transform" />
-            <p className="font-bold text-lg">Improve</p>
-            <p className="text-emerald-100 text-sm mt-1">Action plan</p>
-          </button>
-        </div>
-
-        {/* Score Breakdown Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Factors Breakdown */}
-          <div className="bg-white rounded-3xl shadow-lg border-2 border-slate-200 p-8">
-            <h2 className="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-3">
-              <Activity size={28} className="text-indigo-600" />
-              Score Factors Breakdown
-            </h2>
-            <div className="space-y-5">
-              {breakdownData.map((item, idx) => (
-                <div key={idx} className="pb-5 border-b-2 border-slate-100 last:border-0">
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-3">
-                      <span className="text-base font-bold text-slate-900">{item.category}</span>
-                      <span className="text-xs font-bold px-3 py-1 bg-slate-100 text-slate-600 rounded-lg">
-                        {item.weight}
-                      </span>
-                    </div>
-                    <span className="text-2xl font-bold text-indigo-600">{item.score}/100</span>
-                  </div>
-                  <div className="h-3 bg-slate-200 rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all duration-1000"
-                      style={{ 
-                        width: `${item.score}%`,
-                        background: `linear-gradient(90deg, ${item.color}, ${item.color}dd)`
-                      }}
-                    />
-                  </div>
-                  <p className="text-sm text-slate-600 mt-2">
-                    {item.score >= 80 ? 'Excellent' : item.score >= 60 ? 'Good' : 'Needs improvement'}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Weight Distribution Pie Chart */}
-          <div className="bg-white rounded-3xl shadow-lg border-2 border-slate-200 p-8">
-            <h2 className="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-3">
-              <Target size={28} className="text-indigo-600" />
-              Factor Weight Distribution
-            </h2>
-            <div className="h-80">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={pieData}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={false}
-                    label={({ name, value }) => `${name}: ${value}%`}
-                    outerRadius={100}
-                    fill="#8884d8"
-                    dataKey="value"
-                  >
-                    {pieData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="grid grid-cols-2 gap-3 mt-4">
-              {pieData.map((item, idx) => (
-                <div key={idx} className="flex items-center gap-2">
-                  <div 
-                    className="w-4 h-4 rounded-full" 
-                    style={{ backgroundColor: item.color }}
-                  />
-                  <span className="text-sm font-semibold text-slate-700">{item.name}</span>
-                </div>
-              ))}
             </div>
           </div>
         </div>

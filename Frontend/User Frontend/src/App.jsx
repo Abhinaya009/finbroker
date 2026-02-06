@@ -3,13 +3,14 @@
  * Routes configuration and authentication setup
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './hooks/useAuth';
 
 // Pages
 import LoginPage from './pages/user/LoginPage';
+import LandingPage from './pages/public/LandingPage';
 import UserDashboard from './pages/user/UserDashboard';
 import CIBILDetailsPage from './pages/user/CIBILDetailsPage';
 import MyServicesPage from './pages/user/MyServicesPage';
@@ -19,6 +20,7 @@ import RecommendationsPage from './pages/user/RecommendationsPage';
 import MarketplacePage from './pages/user/MarketplacePage';
 import MarketplaceCategoryPage from './pages/user/MarketplaceCategoryPage';
 import MarketplaceBankListPage from './pages/user/MarketplaceBankListPage';
+import NotificationsPage from './pages/user/NotificationsPage';
 
 /**
  * Protected Route Wrapper
@@ -57,15 +59,27 @@ const ProtectedRoute = ({ children, requiredRole }) => {
  * App Routes Component
  * Handles routing with AuthProvider context
  */
-function AppRoutes() {
+function AppRoutes({ isLoggedIn, onAuthSuccess }) {
   return (
     <Routes>
       {/* Public Routes */}
-      <Route path="/login" element={<LoginPage />} />
+      <Route
+        path="/"
+        element={
+          isLoggedIn ? (
+            <ProtectedRoute requiredRole="USER">
+              <UserDashboard />
+            </ProtectedRoute>
+          ) : (
+            <LandingPage />
+          )
+        }
+      />
+      <Route path="/login" element={<LoginPage onAuthSuccess={onAuthSuccess} />} />
 
       {/* User Routes */}
       <Route
-        path="/"
+        path="/dashboard"
         element={
           <ProtectedRoute requiredRole="USER">
             <UserDashboard />
@@ -93,6 +107,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute requiredRole="USER">
             <ComplaintsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/notifications"
+        element={
+          <ProtectedRoute requiredRole="USER">
+            <NotificationsPage />
           </ProtectedRoute>
         }
       />
@@ -140,8 +162,8 @@ function AppRoutes() {
       {/* Bank Routes - TODO */}
       {/* Admin Routes - TODO */}
 
-      {/* Catch-all - redirect to login if not authenticated */}
-      <Route path="*" element={<Navigate to="/login" replace />} />
+      {/* Catch-all - redirect to landing */}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
@@ -151,10 +173,12 @@ function AppRoutes() {
  * Main application with routing
  */
 function App() {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
   return (
     <Router>
       <AuthProvider>
-        <AppRoutes />
+        <AppRoutes isLoggedIn={isLoggedIn} onAuthSuccess={() => setIsLoggedIn(true)} />
       </AuthProvider>
     </Router>
   );

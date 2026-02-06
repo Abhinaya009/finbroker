@@ -197,6 +197,38 @@ export const MOCK_CIBIL_HISTORY = [
   { month: 'Feb 2025', score: 795, date: '2025-02-01' },
 ];
 
+// Mock Notifications (User)
+export const MOCK_NOTIFICATIONS = [
+  {
+    id: 'NOTIF-001',
+    title: 'Loan Application Approved',
+    message: 'Your personal loan of ₹5L has been approved.',
+    time: '2 hours ago',
+    unread: true,
+    iconType: 'success',
+    serviceId: 'APP-001',
+    route: '/services',
+  },
+  {
+    id: 'NOTIF-002',
+    title: 'Credit Score Updated',
+    message: 'Your CIBIL score has increased by 10 points.',
+    time: '1 day ago',
+    unread: true,
+    iconType: 'trend',
+    route: '/cibil-details',
+  },
+  {
+    id: 'NOTIF-003',
+    title: 'New Credit Card Offer',
+    message: 'Pre-approved offer: Premium Credit Card with 5% cashback.',
+    time: '2 days ago',
+    unread: false,
+    iconType: 'card',
+    route: '/marketplace',
+  },
+];
+
 // Mock Recommendations
 export const MOCK_RECOMMENDATIONS = [
   {
