@@ -8,6 +8,7 @@ import { Menu, X, Bell, User, LogOut, CheckCircle, TrendingUp, CreditCard } from
 import { useAuth } from '../../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { MOCK_NOTIFICATIONS } from '../../constants/mockData';
 
 const Header = ({ toggleSidebar }) => {
   const { user, logout } = useAuth();
@@ -104,35 +105,27 @@ const Header = ({ toggleSidebar }) => {
     },
   };
 
-  // Temporary notification data - Will be replaced with API response from backend
-  const notifications = [
-    {
-      id: 1,
-      title: 'Loan Application Approved',
-      message: 'Your personal loan of ₹5L has been approved',
-      time: '2 hours ago',
-      icon: <CheckCircle size={18} className="text-emerald-500" />,
-      unread: true,
-    },
-    {
-      id: 2,
-      title: 'Credit Score Updated',
-      message: 'Your CIBIL score has increased by 10 points',
-      time: '1 day ago',
-      icon: <TrendingUp size={18} className="text-indigo-500" />,
-      unread: true,
-    },
-    {
-      id: 3,
-      title: 'New Credit Card Offer',
-      message: 'Pre-approved offer: Premium Credit Card with 5% cashback',
-      time: '2 days ago',
-      icon: <CreditCard size={18} className="text-amber-500" />,
-      unread: false,
-    },
-  ];
+  const [notifications, setNotifications] = useState(MOCK_NOTIFICATIONS);
 
   const unreadCount = notifications.filter((n) => n.unread).length;
+
+  const getNotificationIcon = (type) => {
+    if (type === 'success') return <CheckCircle size={18} className="text-emerald-500" />;
+    if (type === 'trend') return <TrendingUp size={18} className="text-indigo-500" />;
+    return <CreditCard size={18} className="text-amber-500" />;
+  };
+
+  const handleNotificationNavigate = (notification) => {
+    setNotifications((prev) =>
+      prev.map((item) =>
+        item.id === notification.id ? { ...item, unread: false } : item
+      )
+    );
+    if (notification.route) {
+      navigate(notification.route, notification.serviceId ? { state: { serviceId: notification.serviceId } } : undefined);
+    }
+    setNotificationOpen(false);
+  };
 
   return (
     <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
@@ -208,10 +201,11 @@ const Header = ({ toggleSidebar }) => {
                         className={`p-4 hover:bg-slate-50 cursor-pointer transition-colors relative ${
                           notification.unread ? 'bg-indigo-50/30' : ''
                         }`}
+                        onClick={() => handleNotificationNavigate(notification)}
                       >
                         <div className="flex gap-3">
                           <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
-                            {notification.icon}
+                            {getNotificationIcon(notification.iconType)}
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between gap-2">
@@ -236,7 +230,13 @@ const Header = ({ toggleSidebar }) => {
 
                   {/* Footer */}
                   <div className="p-3 border-t border-slate-100 bg-slate-50">
-                    <button className="w-full text-center text-sm font-bold text-indigo-600 hover:text-indigo-700 py-2 rounded-lg hover:bg-indigo-50 transition-colors">
+                    <button
+                      onClick={() => {
+                        navigate('/notifications');
+                        setNotificationOpen(false);
+                      }}
+                      className="w-full text-center text-sm font-bold text-indigo-600 hover:text-indigo-700 py-2 rounded-lg hover:bg-indigo-50 transition-colors"
+                    >
                       View All Notifications
                     </button>
                   </div>

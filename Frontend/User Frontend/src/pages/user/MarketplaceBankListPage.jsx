@@ -8,6 +8,8 @@ import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
+import { useFormik } from 'formik';
+import * as Yup from 'yup';
 import { MARKETPLACE_CATEGORIES, CARD_TYPES, BANK_OFFERS } from '../../constants/marketplace';
 import { 
   ChevronLeft, 
@@ -37,7 +39,7 @@ const MarketplaceBankListPage = () => {
   const [sortBy, setSortBy] = useState('rating');
   const [showApplicationForm, setShowApplicationForm] = useState(false);
   const [selectedBank, setSelectedBank] = useState(null);
-  const [applicationData, setApplicationData] = useState({
+  const applicationInitialValues = {
     fullName: '',
     email: '',
     phone: '',
@@ -49,6 +51,48 @@ const MarketplaceBankListPage = () => {
     city: '',
     pincode: '',
     existingRelationship: 'No',
+  };
+
+  const applicationSchema = Yup.object({
+    fullName: Yup.string().min(3, 'Full name must be at least 3 characters').required('Full name is required'),
+    email: Yup.string().email('Enter a valid email').required('Email is required'),
+    phone: Yup.string()
+      .matches(/^(\+91|0)?[6-9]\d{9}$/, 'Enter a valid phone number')
+      .required('Phone number is required'),
+    annualIncome: Yup.number()
+      .typeError('Annual income must be a number')
+      .min(1, 'Annual income is required')
+      .required('Annual income is required'),
+    employmentType: Yup.string().required('Employment type is required'),
+    panCard: Yup.string()
+      .matches(/^[A-Z]{5}[0-9]{4}[A-Z]$/, 'Enter a valid PAN (e.g., ABCDE1234F)')
+      .required('PAN card number is required'),
+  });
+
+  const applicationFormik = useFormik({
+    initialValues: applicationInitialValues,
+    validationSchema: applicationSchema,
+    onSubmit: (values, { resetForm, setSubmitting }) => {
+      const application = {
+        applicationId: `APP-${Date.now()}`,
+        userId: user?.id,
+        bankName: selectedBank?.bankName,
+        productName: selectedBank?.cardName,
+        categoryId,
+        cardTypeId,
+        applicationData: values,
+        submittedAt: new Date().toISOString(),
+        status: 'PENDING',
+      };
+
+      console.log('Application submitted to bank:', application);
+      alert(`Application submitted successfully to ${selectedBank?.bankName}! \n\nApplication ID: ${application.applicationId}\n\nYou will receive a confirmation email shortly. The bank will review your application within 2-3 business days.`);
+
+      resetForm();
+      setShowApplicationForm(false);
+      setSelectedBank(null);
+      setSubmitting(false);
+    },
   });
 
   // Find category and card type
@@ -75,70 +119,19 @@ const MarketplaceBankListPage = () => {
     setSelectedBank(bank);
     // Pre-fill form with user data if available
     if (user) {
-      setApplicationData(prev => ({
-        ...prev,
-        fullName: user.name || '',
-        email: user.email || '',
-        phone: user.phone || '',
-        annualIncome: user.salary || '',
-      }));
+      applicationFormik.resetForm({
+        values: {
+          ...applicationInitialValues,
+          fullName: user.name || '',
+          email: user.email || '',
+          phone: user.phone || '',
+          annualIncome: user.salary || '',
+        },
+      });
+    } else {
+      applicationFormik.resetForm();
     }
     setShowApplicationForm(true);
-  };
-
-  const handleInputChange = (field, value) => {
-    setApplicationData(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handleClearForm = () => {
-    setApplicationData({
-      fullName: '',
-      email: '',
-      phone: '',
-      occupation: '',
-      annualIncome: '',
-      employmentType: 'Salaried',
-      panCard: '',
-      address: '',
-      city: '',
-      pincode: '',
-      existingRelationship: 'No',
-    });
-  };
-
-  const handleSubmitApplication = (e) => {
-    e.preventDefault();
-    
-    // Validation
-    if (!applicationData.fullName || !applicationData.email || !applicationData.phone || 
-        !applicationData.panCard || !applicationData.annualIncome) {
-      alert('Please fill in all required fields');
-      return;
-    }
-
-    // Create application object
-    const application = {
-      applicationId: `APP-${Date.now()}`,
-      userId: user?.id,
-      bankName: selectedBank?.bankName,
-      productName: selectedBank?.cardName,
-      categoryId,
-      cardTypeId,
-      applicationData,
-      submittedAt: new Date().toISOString(),
-      status: 'PENDING',
-    };
-
-    console.log('Application submitted to bank:', application);
-    // TODO: API call to submit application
-    // await apiClient.post('/applications', application);
-    
-    alert(`Application submitted successfully to ${selectedBank?.bankName}! \n\nApplication ID: ${application.applicationId}\n\nYou will receive a confirmation email shortly. The bank will review your application within 2-3 business days.`);
-    
-    // Reset form and close modal
-    handleClearForm();
-    setShowApplicationForm(false);
-    setSelectedBank(null);
   };
 
   if (!category || !cardType) {
@@ -394,7 +387,7 @@ const MarketplaceBankListPage = () => {
                     onClick={() => {
                       setShowApplicationForm(false);
                       setSelectedBank(null);
-                      handleClearForm();
+                      applicationFormik.resetForm();
                     }}
                     className="w-12 h-12 rounded-xl bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center transition-all"
                   >
@@ -405,7 +398,7 @@ const MarketplaceBankListPage = () => {
 
               {/* Modal Body */}
               <div className="p-8">
-                <form onSubmit={handleSubmitApplication} className="space-y-8">
+                <form onSubmit={applicationFormik.handleSubmit} className="space-y-8">
                   {/* Personal Information */}
                   <div>
                     <h3 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
@@ -420,14 +413,19 @@ const MarketplaceBankListPage = () => {
                         <div className="relative">
                           <User size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                           <input
+                            name="fullName"
                             type="text"
-                            value={applicationData.fullName}
-                            onChange={(e) => handleInputChange('fullName', e.target.value)}
+                            value={applicationFormik.values.fullName}
+                            onChange={applicationFormik.handleChange}
+                            onBlur={applicationFormik.handleBlur}
                             required
                             placeholder="Enter your full name"
                             className="w-full pl-12 pr-4 py-3 border-2 border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent bg-slate-50 font-semibold hover:border-indigo-300 transition-all"
                           />
                         </div>
+                        {applicationFormik.touched.fullName && applicationFormik.errors.fullName && (
+                          <p className="text-xs text-red-600 mt-2 font-semibold">{applicationFormik.errors.fullName}</p>
+                        )}
                       </div>
                       <div>
                         <label className="block text-sm font-bold text-slate-900 mb-2">
@@ -436,14 +434,19 @@ const MarketplaceBankListPage = () => {
                         <div className="relative">
                           <Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                           <input
+                            name="email"
                             type="email"
-                            value={applicationData.email}
-                            onChange={(e) => handleInputChange('email', e.target.value)}
+                            value={applicationFormik.values.email}
+                            onChange={applicationFormik.handleChange}
+                            onBlur={applicationFormik.handleBlur}
                             required
                             placeholder="your.email@example.com"
                             className="w-full pl-12 pr-4 py-3 border-2 border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent bg-slate-50 font-semibold hover:border-indigo-300 transition-all"
                           />
                         </div>
+                        {applicationFormik.touched.email && applicationFormik.errors.email && (
+                          <p className="text-xs text-red-600 mt-2 font-semibold">{applicationFormik.errors.email}</p>
+                        )}
                       </div>
                       <div>
                         <label className="block text-sm font-bold text-slate-900 mb-2">
@@ -452,14 +455,19 @@ const MarketplaceBankListPage = () => {
                         <div className="relative">
                           <Phone size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                           <input
+                            name="phone"
                             type="tel"
-                            value={applicationData.phone}
-                            onChange={(e) => handleInputChange('phone', e.target.value)}
+                            value={applicationFormik.values.phone}
+                            onChange={applicationFormik.handleChange}
+                            onBlur={applicationFormik.handleBlur}
                             required
                             placeholder="+91 98765 43210"
                             className="w-full pl-12 pr-4 py-3 border-2 border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent bg-slate-50 font-semibold hover:border-indigo-300 transition-all"
                           />
                         </div>
+                        {applicationFormik.touched.phone && applicationFormik.errors.phone && (
+                          <p className="text-xs text-red-600 mt-2 font-semibold">{applicationFormik.errors.phone}</p>
+                        )}
                       </div>
                       <div>
                         <label className="block text-sm font-bold text-slate-900 mb-2">
@@ -468,15 +476,20 @@ const MarketplaceBankListPage = () => {
                         <div className="relative">
                           <FileText size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                           <input
+                            name="panCard"
                             type="text"
-                            value={applicationData.panCard}
-                            onChange={(e) => handleInputChange('panCard', e.target.value.toUpperCase())}
+                            value={applicationFormik.values.panCard}
+                            onChange={(e) => applicationFormik.setFieldValue('panCard', e.target.value.toUpperCase())}
+                            onBlur={applicationFormik.handleBlur}
                             required
                             placeholder="ABCDE1234F"
                             maxLength="10"
                             className="w-full pl-12 pr-4 py-3 border-2 border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent bg-slate-50 font-semibold hover:border-indigo-300 transition-all uppercase"
                           />
                         </div>
+                        {applicationFormik.touched.panCard && applicationFormik.errors.panCard && (
+                          <p className="text-xs text-red-600 mt-2 font-semibold">{applicationFormik.errors.panCard}</p>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -493,8 +506,10 @@ const MarketplaceBankListPage = () => {
                           Employment Type *
                         </label>
                         <select
-                          value={applicationData.employmentType}
-                          onChange={(e) => handleInputChange('employmentType', e.target.value)}
+                          name="employmentType"
+                          value={applicationFormik.values.employmentType}
+                          onChange={applicationFormik.handleChange}
+                          onBlur={applicationFormik.handleBlur}
                           required
                           className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent bg-slate-50 font-semibold hover:border-indigo-300 transition-all"
                         >
@@ -503,6 +518,9 @@ const MarketplaceBankListPage = () => {
                           <option value="Business Owner">Business Owner</option>
                           <option value="Professional">Professional</option>
                         </select>
+                        {applicationFormik.touched.employmentType && applicationFormik.errors.employmentType && (
+                          <p className="text-xs text-red-600 mt-2 font-semibold">{applicationFormik.errors.employmentType}</p>
+                        )}
                       </div>
                       <div>
                         <label className="block text-sm font-bold text-slate-900 mb-2">
@@ -511,9 +529,11 @@ const MarketplaceBankListPage = () => {
                         <div className="relative">
                           <Briefcase size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                           <input
+                            name="occupation"
                             type="text"
-                            value={applicationData.occupation}
-                            onChange={(e) => handleInputChange('occupation', e.target.value)}
+                            value={applicationFormik.values.occupation}
+                            onChange={applicationFormik.handleChange}
+                            onBlur={applicationFormik.handleBlur}
                             placeholder="e.g. Software Engineer"
                             className="w-full pl-12 pr-4 py-3 border-2 border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent bg-slate-50 font-semibold hover:border-indigo-300 transition-all"
                           />
@@ -526,14 +546,19 @@ const MarketplaceBankListPage = () => {
                         <div className="relative">
                           <IndianRupee size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                           <input
+                            name="annualIncome"
                             type="number"
-                            value={applicationData.annualIncome}
-                            onChange={(e) => handleInputChange('annualIncome', e.target.value)}
+                            value={applicationFormik.values.annualIncome}
+                            onChange={applicationFormik.handleChange}
+                            onBlur={applicationFormik.handleBlur}
                             required
                             placeholder="650000"
                             className="w-full pl-12 pr-4 py-3 border-2 border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent bg-slate-50 font-semibold hover:border-indigo-300 transition-all"
                           />
                         </div>
+                        {applicationFormik.touched.annualIncome && applicationFormik.errors.annualIncome && (
+                          <p className="text-xs text-red-600 mt-2 font-semibold">{applicationFormik.errors.annualIncome}</p>
+                        )}
                         {selectedBank.incomeRequired > 0 && (
                           <p className="text-xs text-slate-500 mt-1">
                             Minimum required: ₹{selectedBank.incomeRequired.toLocaleString()}/year
@@ -545,8 +570,10 @@ const MarketplaceBankListPage = () => {
                           Existing Relationship with {selectedBank.bankName}?
                         </label>
                         <select
-                          value={applicationData.existingRelationship}
-                          onChange={(e) => handleInputChange('existingRelationship', e.target.value)}
+                          name="existingRelationship"
+                          value={applicationFormik.values.existingRelationship}
+                          onChange={applicationFormik.handleChange}
+                          onBlur={applicationFormik.handleBlur}
                           className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent bg-slate-50 font-semibold hover:border-indigo-300 transition-all"
                         >
                           <option value="No">No</option>
@@ -573,8 +600,10 @@ const MarketplaceBankListPage = () => {
                         <div className="relative">
                           <MapPin size={18} className="absolute left-4 top-4 text-slate-400" />
                           <textarea
-                            value={applicationData.address}
-                            onChange={(e) => handleInputChange('address', e.target.value)}
+                            name="address"
+                            value={applicationFormik.values.address}
+                            onChange={applicationFormik.handleChange}
+                            onBlur={applicationFormik.handleBlur}
                             rows="3"
                             placeholder="House No., Building Name, Street, Locality"
                             className="w-full pl-12 pr-4 py-3 border-2 border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent bg-slate-50 font-semibold hover:border-indigo-300 transition-all resize-none"
@@ -587,9 +616,11 @@ const MarketplaceBankListPage = () => {
                             City
                           </label>
                           <input
+                            name="city"
                             type="text"
-                            value={applicationData.city}
-                            onChange={(e) => handleInputChange('city', e.target.value)}
+                            value={applicationFormik.values.city}
+                            onChange={applicationFormik.handleChange}
+                            onBlur={applicationFormik.handleBlur}
                             placeholder="Enter city name"
                             className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent bg-slate-50 font-semibold hover:border-indigo-300 transition-all"
                           />
@@ -599,9 +630,11 @@ const MarketplaceBankListPage = () => {
                             Pincode
                           </label>
                           <input
+                            name="pincode"
                             type="text"
-                            value={applicationData.pincode}
-                            onChange={(e) => handleInputChange('pincode', e.target.value)}
+                            value={applicationFormik.values.pincode}
+                            onChange={applicationFormik.handleChange}
+                            onBlur={applicationFormik.handleBlur}
                             placeholder="400001"
                             maxLength="6"
                             className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent bg-slate-50 font-semibold hover:border-indigo-300 transition-all"
@@ -662,7 +695,7 @@ const MarketplaceBankListPage = () => {
                       </button>
                       <button
                         type="button"
-                        onClick={handleClearForm}
+                        onClick={() => applicationFormik.resetForm()}
                         className="px-6 py-4 border-2 border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 transition-all font-bold"
                       >
                         Clear Form
@@ -672,7 +705,7 @@ const MarketplaceBankListPage = () => {
                         onClick={() => {
                           setShowApplicationForm(false);
                           setSelectedBank(null);
-                          handleClearForm();
+                          applicationFormik.resetForm();
                         }}
                         className="px-6 py-4 border-2 border-red-300 text-red-700 rounded-xl hover:bg-red-50 transition-all font-bold"
                       >

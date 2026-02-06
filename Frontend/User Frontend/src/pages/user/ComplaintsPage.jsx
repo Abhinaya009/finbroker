@@ -8,6 +8,8 @@ import React, { useState, useMemo } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useFormik } from 'formik';
+import * as Yup from 'yup';
 import { 
   AlertCircle, Plus, Clock, CheckCircle, XCircle, Send, FileText, 
   Building2, X, Upload, Image, File, Calendar, ChevronDown, Eye 
@@ -20,14 +22,6 @@ const ComplaintsPage = () => {
   const [selectedTab, setSelectedTab] = useState('all');
   const [showNewComplaintForm, setShowNewComplaintForm] = useState(false);
   const [expandedComplaint, setExpandedComplaint] = useState(null);
-  
-  // Form state
-  const [formData, setFormData] = useState({
-    serviceId: '',
-    title: '',
-    description: '',
-    attachments: [],
-  });
 
   // Temporary - Will be replaced with API response from backend
   const userServices = useMemo(() => MOCK_USER_ACTIVE_SERVICES, []);
@@ -47,6 +41,46 @@ const ComplaintsPage = () => {
     RESOLVED: complaints.filter((c) => c.status === 'RESOLVED').length,
   };
 
+  const complaintSchema = Yup.object({
+    serviceId: Yup.string().required('Please select a service'),
+    title: Yup.string().min(5, 'Title must be at least 5 characters').required('Title is required'),
+    description: Yup.string().min(20, 'Description must be at least 20 characters').required('Description is required'),
+    attachments: Yup.array(),
+  });
+
+  const complaintFormik = useFormik({
+    initialValues: {
+      serviceId: '',
+      title: '',
+      description: '',
+      attachments: [],
+    },
+    validationSchema: complaintSchema,
+    onSubmit: (values, { resetForm }) => {
+      const selectedService = userServices.find(s => s.id === values.serviceId);
+
+      const newComplaint = {
+        id: `COMP-${String(complaints.length + 1).padStart(3, '0')}`,
+        userId: user.id,
+        bankName: selectedService?.bankName || '',
+        serviceName: selectedService?.serviceName || '',
+        serviceId: selectedService?.serviceId || '',
+        title: values.title,
+        description: values.description,
+        status: 'OPEN',
+        priority: 3,
+        createdAt: new Date().toLocaleDateString('en-IN'),
+        updatedAt: new Date().toLocaleDateString('en-IN'),
+        resolution: null,
+        attachments: values.attachments.map(f => f.name),
+      };
+
+      setComplaints([newComplaint, ...complaints]);
+      resetForm();
+      setShowNewComplaintForm(false);
+    },
+  });
+
   // File upload handler
   const handleFileUpload = (e) => {
     const files = Array.from(e.target.files);
@@ -65,68 +99,17 @@ const ComplaintsPage = () => {
       return true;
     });
 
-    setFormData(prev => ({
-      ...prev,
-      attachments: [...prev.attachments, ...validFiles]
-    }));
+    complaintFormik.setFieldValue('attachments', [
+      ...complaintFormik.values.attachments,
+      ...validFiles,
+    ]);
   };
 
   const removeAttachment = (index) => {
-    setFormData(prev => ({
-      ...prev,
-      attachments: prev.attachments.filter((_, i) => i !== index)
-    }));
-  };
-
-  const handleNewComplaint = (e) => {
-    e.preventDefault();
-    
-    // Validate form
-    if (!formData.serviceId || !formData.title || !formData.description) {
-      alert('Please fill in all required fields');
-      return;
-    }
-
-    // Find selected service
-    const selectedService = userServices.find(s => s.id === formData.serviceId);
-    
-    // Create new complaint
-    const newComplaint = {
-      id: `COMP-${String(complaints.length + 1).padStart(3, '0')}`,
-      userId: user.id,
-      bankName: selectedService?.bankName || '',
-      serviceName: selectedService?.serviceName || '',
-      serviceId: selectedService?.serviceId || '',
-      title: formData.title,
-      description: formData.description,
-      status: 'OPEN',
-      priority: 3, // System-assigned priority (not user-selectable)
-      createdAt: new Date().toLocaleDateString('en-IN'),
-      updatedAt: new Date().toLocaleDateString('en-IN'),
-      resolution: null,
-      attachments: formData.attachments.map(f => f.name), // In real app, upload to server first
-    };
-
-    // Add to complaints list
-    setComplaints([newComplaint, ...complaints]);
-    
-    // Reset form and close modal
-    handleClearForm();
-    setShowNewComplaintForm(false);
-  };
-
-  const handleClearForm = () => {
-    setFormData({
-      serviceId: '',
-      title: '',
-      description: '',
-      attachments: [],
-    });
-  };
-
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    complaintFormik.setFieldValue(
+      'attachments',
+      complaintFormik.values.attachments.filter((_, i) => i !== index)
+    );
   };
 
   const toggleComplaint = (complaintId) => {
@@ -467,7 +450,7 @@ const ComplaintsPage = () => {
               onClick={(e) => {
                 if (e.target === e.currentTarget) {
                   setShowNewComplaintForm(false);
-                  handleClearForm();
+                  complaintFormik.resetForm();
                 }
               }}
             >
@@ -494,7 +477,7 @@ const ComplaintsPage = () => {
                     <button
                       onClick={() => {
                         setShowNewComplaintForm(false);
-                        handleClearForm();
+                        complaintFormik.resetForm();
                       }}
                       className="w-12 h-12 rounded-xl bg-white/20 hover:bg-white/30 flex items-center justify-center transition-all hover:rotate-90 duration-300"
                     >
@@ -505,7 +488,7 @@ const ComplaintsPage = () => {
 
                 {/* Modal Body */}
                 <div className="p-8">
-                  <form onSubmit={handleNewComplaint} className="space-y-7">
+                  <form onSubmit={complaintFormik.handleSubmit} className="space-y-7">
                     {/* Service Selection */}
                     <div>
                       <label className="flex items-center gap-2 text-sm font-bold text-slate-900 mb-3">
@@ -514,8 +497,9 @@ const ComplaintsPage = () => {
                       </label>
                       <select
                         name="serviceId"
-                        value={formData.serviceId}
-                        onChange={handleInputChange}
+                        value={complaintFormik.values.serviceId}
+                        onChange={complaintFormik.handleChange}
+                        onBlur={complaintFormik.handleBlur}
                         required
                         className="w-full px-5 py-4 border-2 border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-slate-50 font-semibold text-slate-900 hover:border-indigo-300 transition-all"
                       >
@@ -526,6 +510,9 @@ const ComplaintsPage = () => {
                           </option>
                         ))}
                       </select>
+                      {complaintFormik.touched.serviceId && complaintFormik.errors.serviceId && (
+                        <p className="text-xs text-red-600 mt-2 font-semibold">{complaintFormik.errors.serviceId}</p>
+                      )}
                       <p className="text-xs text-slate-500 mt-2 ml-1">Only your active services are shown</p>
                     </div>
 
@@ -538,12 +525,16 @@ const ComplaintsPage = () => {
                       <input
                         type="text"
                         name="title"
-                        value={formData.title}
-                        onChange={handleInputChange}
+                        value={complaintFormik.values.title}
+                        onChange={complaintFormik.handleChange}
+                        onBlur={complaintFormik.handleBlur}
                         required
                         placeholder="e.g., Delayed EMI Processing, Incorrect Charges, Poor Service"
                         className="w-full px-5 py-4 border-2 border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-slate-50 font-semibold text-slate-900 placeholder:text-slate-400 hover:border-indigo-300 transition-all"
                       />
+                      {complaintFormik.touched.title && complaintFormik.errors.title && (
+                        <p className="text-xs text-red-600 mt-2 font-semibold">{complaintFormik.errors.title}</p>
+                      )}
                     </div>
 
                     {/* Description */}
@@ -554,17 +545,21 @@ const ComplaintsPage = () => {
                       </label>
                       <textarea
                         name="description"
-                        value={formData.description}
-                        onChange={handleInputChange}
+                        value={complaintFormik.values.description}
+                        onChange={complaintFormik.handleChange}
+                        onBlur={complaintFormik.handleBlur}
                         required
                         rows="5"
                         placeholder="Provide detailed information about your complaint. Include dates, transaction IDs, and any relevant information that can help us resolve your issue faster."
                         className="w-full px-5 py-4 border-2 border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-slate-50 font-medium text-slate-900 placeholder:text-slate-400 resize-none hover:border-indigo-300 transition-all"
                       />
                       <div className="flex justify-between mt-2 text-xs">
-                        <span className="text-slate-500 ml-1">{formData.description.length} characters</span>
+                        <span className="text-slate-500 ml-1">{complaintFormik.values.description.length} characters</span>
                         <span className="text-slate-400">Min 20 characters recommended</span>
                       </div>
+                      {complaintFormik.touched.description && complaintFormik.errors.description && (
+                        <p className="text-xs text-red-600 mt-2 font-semibold">{complaintFormik.errors.description}</p>
+                      )}
                     </div>
 
                     {/* File Upload */}
@@ -601,13 +596,13 @@ const ComplaintsPage = () => {
                       </div>
 
                       {/* Attached Files List */}
-                      {formData.attachments.length > 0 && (
+                      {complaintFormik.values.attachments.length > 0 && (
                         <motion.div
                           initial={{ opacity: 0, height: 0 }}
                           animate={{ opacity: 1, height: 'auto' }}
                           className="mt-4 space-y-2"
                         >
-                          {formData.attachments.map((file, index) => (
+                          {complaintFormik.values.attachments.map((file, index) => (
                             <motion.div
                               key={index}
                               initial={{ opacity: 0, x: -20 }}
@@ -664,7 +659,7 @@ const ComplaintsPage = () => {
                       </button>
                       <button
                         type="button"
-                        onClick={handleClearForm}
+                        onClick={() => complaintFormik.resetForm()}
                         className="px-6 py-4 border-2 border-slate-300 text-slate-700 rounded-2xl hover:bg-slate-50 transition-all font-bold"
                       >
                         Clear

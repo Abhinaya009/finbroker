@@ -18,7 +18,7 @@ export default function GenderSelector({
   className = '',
 }) {
   const hasError = touched && error;
-  const options = ['Male', 'Female'];
+  const options = ['Male', 'Female', 'Other'];
 
   return (
     <div className={className}>

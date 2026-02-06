@@ -20,9 +20,11 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useFormik } from 'formik';
+import * as Yup from 'yup';
 import {
   Lock,
   Mail,
@@ -32,15 +34,11 @@ import {
   EyeOff,
   CheckCircle2,
   Shield,
-  Landmark,
-  CreditCard,
-  FileCheck,
   ShieldCheck,
 } from 'lucide-react';
 import FormInput from '../../components/auth/FormInput';
 import GenderSelector from '../../components/auth/GenderSelector';
 import PasswordStrengthIndicator from '../../components/auth/PasswordStrengthIndicator';
-import { validateLoginForm, validateRegistrationForm } from '../../utils/validation';
 
 const DEFAULT_LOGIN_FORM = {
   email: '',
@@ -58,22 +56,13 @@ const DEFAULT_REGISTER_FORM = {
   termsAccepted: false,
 };
 
-export default function LoginPage() {
+export default function LoginPage({ onAuthSuccess }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login, register, loading, error: authError } = useAuth();
 
   // Mode: 'login' or 'register'
   const [mode, setMode] = useState('login');
-
-  // Login form state
-  const [loginForm, setLoginForm] = useState(DEFAULT_LOGIN_FORM);
-  const [loginTouched, setLoginTouched] = useState({});
-  const [loginErrors, setLoginErrors] = useState({});
-
-  // Register form state
-  const [registerForm, setRegisterForm] = useState(DEFAULT_REGISTER_FORM);
-  const [registerTouched, setRegisterTouched] = useState({});
-  const [registerErrors, setRegisterErrors] = useState({});
 
   // Password visibility toggles
   const [showPassword, setShowPassword] = useState(false);
@@ -82,263 +71,340 @@ export default function LoginPage() {
   // Local error state
   const [localError, setLocalError] = useState(null);
 
+  const loginSchema = Yup.object({
+    email: Yup.string().email('Enter a valid email').required('Email is required'),
+    password: Yup.string().required('Password is required'),
+    rememberMe: Yup.boolean(),
+  });
+
+  const registerSchema = Yup.object({
+    fullName: Yup.string()
+      .min(3, 'Full name must be at least 3 characters')
+      .required('Full name is required'),
+    email: Yup.string().email('Enter a valid email').required('Email is required'),
+    phone: Yup.string()
+      .matches(/^(\+91|0)?[6-9]\d{9}$/, 'Enter a valid phone number')
+      .required('Phone number is required'),
+    gender: Yup.string().oneOf(['Male', 'Female', 'Other'], 'Select a valid gender').required('Gender is required'),
+    password: Yup.string()
+      .min(8, 'Password must be at least 8 characters')
+      .matches(/[A-Z]/, 'Include at least one uppercase letter')
+      .matches(/[a-z]/, 'Include at least one lowercase letter')
+      .matches(/\d/, 'Include at least one number')
+      .matches(/[@#$%!&*]/, 'Include at least one special character')
+      .required('Password is required'),
+    passwordConfirm: Yup.string()
+      .oneOf([Yup.ref('password')], 'Passwords do not match')
+      .required('Please confirm your password'),
+    termsAccepted: Yup.boolean().oneOf([true], 'You must accept Terms & Conditions to continue'),
+  });
+
+  const storeMockSession = (rememberMe) => {
+    // TODO: Replace with backend token handling and secure cookie storage.
+    const token = `mock-jwt-${Date.now()}`;
+    if (rememberMe) {
+      localStorage.setItem('finbroker_token', token);
+      localStorage.setItem('finbroker_session', '2d');
+      sessionStorage.removeItem('finbroker_token');
+      return;
+    }
+    sessionStorage.setItem('finbroker_token', token);
+    sessionStorage.setItem('finbroker_session', 'short');
+    localStorage.removeItem('finbroker_token');
+  };
+
+  const loginFormik = useFormik({
+    initialValues: DEFAULT_LOGIN_FORM,
+    validationSchema: loginSchema,
+    onSubmit: async (values, { setSubmitting }) => {
+      setLocalError(null);
+      try {
+        // TODO: Replace with backend API call when auth service is available.
+        await login(values.email, values.password, { rememberMe: values.rememberMe });
+        storeMockSession(values.rememberMe);
+        if (onAuthSuccess) onAuthSuccess();
+        navigate('/dashboard');
+      } catch (err) {
+        setLocalError(err.message || 'Login failed. Please try again.');
+      } finally {
+        setSubmitting(false);
+      }
+    },
+  });
+
+  const registerFormik = useFormik({
+    initialValues: DEFAULT_REGISTER_FORM,
+    validationSchema: registerSchema,
+    onSubmit: async (values, { setSubmitting }) => {
+      setLocalError(null);
+      try {
+        // TODO: Replace with backend API call when auth service is available.
+        await register(values);
+        storeMockSession(true);
+        if (onAuthSuccess) onAuthSuccess();
+        navigate('/dashboard');
+      } catch (err) {
+        setLocalError(err.message || 'Registration failed. Please try again.');
+      } finally {
+        setSubmitting(false);
+      }
+    },
+  });
+
   // Clear errors and form state when switching modes
   useEffect(() => {
     setLocalError(null);
-    setLoginErrors({});
-    setRegisterErrors({});
-    setLoginTouched({});
-    setRegisterTouched({});
     setShowPassword(false);
     setShowPasswordConfirm(false);
-
-    if (mode === 'login') {
-      setRegisterForm(DEFAULT_REGISTER_FORM);
-    } else {
-      setLoginForm(DEFAULT_LOGIN_FORM);
-    }
+    loginFormik.resetForm();
+    registerFormik.resetForm();
   }, [mode]);
 
-  // ==================== LOGIN FORM HANDLERS ====================
-
-  const handleLoginChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    const newValue = type === 'checkbox' ? checked : value;
-    setLoginForm((prev) => ({ ...prev, [name]: newValue }));
-
-    // Clear error for this field when user starts typing
-    if (loginErrors[name]) {
-      setLoginErrors((prev) => {
-        const newErrors = { ...prev };
-        delete newErrors[name];
-        return newErrors;
-      });
+  useEffect(() => {
+    const targetMode = location.state?.mode;
+    if (targetMode === 'login' || targetMode === 'register') {
+      setMode(targetMode);
     }
-  };
-
-  const handleLoginBlur = (e) => {
-    const { name } = e.target;
-    setLoginTouched((prev) => ({ ...prev, [name]: true }));
-  };
-
-  const handleLoginSubmit = async (e) => {
-    e.preventDefault();
-    setLocalError(null);
-
-    // Validate form
-    const validation = validateLoginForm(loginForm);
-    if (!validation.valid) {
-      setLoginErrors(validation.errors);
-      return;
-    }
-
-    try {
-      await login(loginForm.email, loginForm.password, {
-        rememberMe: loginForm.rememberMe,
-      });
-      navigate('/');
-    } catch (err) {
-      setLocalError(err.message || 'Login failed. Please try again.');
-    }
-  };
-
-  // ==================== REGISTER FORM HANDLERS ====================
-
-  const handleRegisterChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    const newValue = type === 'checkbox' ? checked : value;
-
-    setRegisterForm((prev) => ({ ...prev, [name]: newValue }));
-
-    // Clear error for this field when user starts typing
-    if (registerErrors[name]) {
-      setRegisterErrors((prev) => {
-        const newErrors = { ...prev };
-        delete newErrors[name];
-        return newErrors;
-      });
-    }
-  };
-
-  const handleRegisterBlur = (e) => {
-    const { name } = e.target;
-    setRegisterTouched((prev) => ({ ...prev, [name]: true }));
-  };
-
-  const handleRegisterSubmit = async (e) => {
-    e.preventDefault();
-    setLocalError(null);
-
-    // Mark all fields as touched
-    setRegisterTouched({
-      fullName: true,
-      email: true,
-      phone: true,
-      gender: true,
-      password: true,
-      passwordConfirm: true,
-      termsAccepted: true,
-    });
-
-    // Validate form
-    const validation = validateRegistrationForm(registerForm);
-    if (!validation.valid) {
-      setRegisterErrors(validation.errors);
-      return;
-    }
-
-    try {
-      await register(registerForm);
-      navigate('/');
-    } catch (err) {
-      setLocalError(err.message || 'Registration failed. Please try again.');
-    }
-  };
+  }, [location.state]);
 
   // ==================== ANIMATION VARIANTS ====================
 
   const containerVariants = {
-    initial: { opacity: 0, y: 20 },
+    initial: { opacity: 0, y: 14 },
     enter: { opacity: 1, y: 0 },
-    exit: { opacity: 0, y: -20 },
+    exit: { opacity: 0, y: -12 },
   };
 
   const tabVariants = {
     initial: (direction) => ({
-      x: direction === 'left' ? 50 : -50,
+      x: direction === 'left' ? 24 : -24,
       opacity: 0,
     }),
     enter: {
       x: 0,
       opacity: 1,
-      transition: { type: 'spring', stiffness: 300, damping: 30 },
+      transition: { duration: 0.25, ease: [0.22, 1, 0.36, 1] },
     },
     exit: (direction) => ({
-      x: direction === 'left' ? -50 : 50,
+      x: direction === 'left' ? -24 : 24,
       opacity: 0,
-      transition: { type: 'spring', stiffness: 300, damping: 30 },
+      transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] },
     }),
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50 to-blue-50 flex items-start lg:items-center justify-center px-4 py-8 lg:py-12">
-      {/* Background decorative elements */}
-      <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-96 h-96 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 pointer-events-none" />
+    <div
+      className="relative min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50 to-slate-100 flex items-center justify-center px-4 py-10"
+      style={{ fontFamily: "'Manrope', 'Segoe UI', sans-serif" }}
+    >
+      <div className="absolute inset-0">
+        <div className="absolute -top-20 right-0 h-64 w-64 bg-indigo-200/30 blur-3xl rounded-full" />
+        <div className="absolute bottom-0 left-0 h-72 w-72 bg-blue-200/30 blur-3xl rounded-full" />
+      </div>
 
-      {/* Main Container */}
       <motion.div
-        className="w-full max-w-md sm:max-w-lg lg:max-w-3xl xl:max-w-4xl 2xl:max-w-5xl relative z-10"
+        className="relative z-10 w-full max-w-6xl"
         variants={containerVariants}
         initial="initial"
         animate="enter"
-        transition={{ duration: 0.5 }}
+        transition={{ duration: 0.35 }}
       >
-        {/* Card */}
-        <div className="bg-white rounded-3xl shadow-2xl overflow-hidden">
-          {/* Left Column */}
-          <div className="flex flex-col">
-            {/* Header */}
-            <div className="bg-gradient-to-r from-indigo-600 to-indigo-900 px-6 sm:px-8 lg:px-10 py-10 lg:py-12">
-              {/* Logo */}
-              <div className="flex justify-center mb-6">
-                <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center shadow-lg">
-                  <div className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-indigo-900">
-                    F
-                  </div>
+        <div className="grid lg:grid-cols-[1.1fr_1fr] bg-white rounded-[32px] shadow-2xl overflow-hidden border border-slate-100">
+          <section className="relative bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 text-white p-10 lg:p-12">
+            <div className="absolute inset-0">
+              <div className="absolute -top-24 -right-24 w-64 h-64 bg-white/5 rounded-full" />
+              <div className="absolute bottom-0 left-0 w-80 h-80 bg-indigo-500/10 rounded-full" />
+            </div>
+            <div className="relative z-10 space-y-10">
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 rounded-2xl bg-white/10 backdrop-blur flex items-center justify-center">
+                  <span className="text-2xl font-black">F</span>
+                </div>
+                <div>
+                  <p className="text-xs uppercase tracking-[0.3em] text-indigo-200">FinBroker</p>
+                  <h1 className="text-3xl font-black">
+                    {mode === 'login' ? 'Secure Client Access' : 'Start Your FinBroker Profile'}
+                  </h1>
                 </div>
               </div>
 
-              {/* Title & Tagline */}
-              <h1 className="text-3xl font-bold text-white text-center mb-2">FinBroker</h1>
-              <p className="text-indigo-100 text-center text-sm">
-                {mode === 'login'
-                  ? 'Access smarter banking decisions'
-                  : 'Start your personalized financial journey'}
-              </p>
-            </div>
-
-            {/* Bank-Themed Transition Bar */}
-            <div className="px-6 sm:px-8 lg:px-10 py-4 bg-slate-50/80 border-b border-slate-200">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={`flow-${mode}`}
-                  initial={{ opacity: 0, x: mode === 'login' ? -24 : 24 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: mode === 'login' ? 24 : -24 }}
-                  transition={{ duration: 0.35, ease: 'easeInOut' }}
-                  className="flex items-center text-xs text-slate-600"
-                >
-                  <div className="flex items-center gap-2 font-semibold text-slate-700">
-                    <Landmark size={14} className="text-indigo-600" />
-                    <span>Verification</span>
-                  </div>
-                  <div className="flex-1 mx-3 h-px bg-gradient-to-r from-indigo-200 via-indigo-400 to-indigo-200" />
-                  <div className="flex items-center gap-2 font-semibold text-slate-700">
+              <div className="space-y-5">
+                <p className="text-indigo-100 text-lg leading-relaxed">
+                  {mode === 'login'
+                    ? 'Access your portfolio, service status, and credit insights from one secure workspace.'
+                    : 'Create your FinBroker profile to unlock banking-grade recommendations and services.'}
+                </p>
+                <div className="grid grid-cols-2 gap-4">
+                  {mode === 'login' ? (
+                    <>
+                      <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                        <p className="text-xs uppercase tracking-wider text-indigo-200">Security</p>
+                        <p className="text-sm font-semibold text-white mt-1">256-bit encryption</p>
+                      </div>
+                      <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                        <p className="text-xs uppercase tracking-wider text-indigo-200">Compliance</p>
+                        <p className="text-sm font-semibold text-white mt-1">RBI-ready workflows</p>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                        <p className="text-xs uppercase tracking-wider text-indigo-200">Onboarding</p>
+                        <p className="text-sm font-semibold text-white mt-1">KYC-ready profile setup</p>
+                      </div>
+                      <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                        <p className="text-xs uppercase tracking-wider text-indigo-200">Readiness</p>
+                        <p className="text-sm font-semibold text-white mt-1">Document vault enabled</p>
+                      </div>
+                    </>
+                  )}
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-white/5 p-5 space-y-3">
+                  <p className="text-xs uppercase tracking-wider text-indigo-200">
+                    {mode === 'login' ? 'Client Promise' : 'Onboarding Benefits'}
+                  </p>
+                  <ul className="space-y-2 text-sm text-indigo-100">
                     {mode === 'login' ? (
-                      <ShieldCheck size={14} className="text-indigo-600" />
+                      <>
+                        <li className="flex items-center gap-2">
+                          <ShieldCheck size={16} className="text-indigo-200" />
+                          Bank-grade authentication and monitoring
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <ShieldCheck size={16} className="text-indigo-200" />
+                          Transparent service timelines and status
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <ShieldCheck size={16} className="text-indigo-200" />
+                          Secure data exchange with lenders
+                        </li>
+                      </>
                     ) : (
-                      <FileCheck size={14} className="text-indigo-600" />
+                      <>
+                        <li className="flex items-center gap-2">
+                          <ShieldCheck size={16} className="text-indigo-200" />
+                          Faster verification with prefilled KYC
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <ShieldCheck size={16} className="text-indigo-200" />
+                          Personalized credit and lending recommendations
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <ShieldCheck size={16} className="text-indigo-200" />
+                          One dashboard for all applications
+                        </li>
+                      </>
                     )}
-                    <span>{mode === 'login' ? 'Secure Access' : 'Account Approved'}</span>
+                  </ul>
+                </div>
+                {mode === 'register' && (
+                  <div className="rounded-2xl border border-white/10 bg-white/5 p-5 space-y-3">
+                    <p className="text-xs uppercase tracking-wider text-indigo-200">Next Steps</p>
+                    <div className="space-y-2 text-sm text-indigo-100">
+                      <div className="flex items-center justify-between">
+                        <span>Profile verification</span>
+                        <span className="text-indigo-200">Within 24 hrs</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span>Service matching</span>
+                        <span className="text-indigo-200">Instant</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span>Application readiness</span>
+                        <span className="text-indigo-200">48 hrs</span>
+                      </div>
+                    </div>
                   </div>
-                </motion.div>
-              </AnimatePresence>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs text-indigo-200">
+                {mode === 'login' ? (
+                  <>
+                    <span className="px-3 py-1 rounded-full border border-white/10 bg-white/5">HDFC Bank</span>
+                    <span className="px-3 py-1 rounded-full border border-white/10 bg-white/5">ICICI Bank</span>
+                    <span className="px-3 py-1 rounded-full border border-white/10 bg-white/5">SBI</span>
+                    <span className="px-3 py-1 rounded-full border border-white/10 bg-white/5">Axis Bank</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="px-3 py-1 rounded-full border border-white/10 bg-white/5">Kotak Bank</span>
+                    <span className="px-3 py-1 rounded-full border border-white/10 bg-white/5">IDFC First</span>
+                    <span className="px-3 py-1 rounded-full border border-white/10 bg-white/5">Yes Bank</span>
+                    <span className="px-3 py-1 rounded-full border border-white/10 bg-white/5">IndusInd</span>
+                  </>
+                )}
+              </div>
+            </div>
+          </section>
+
+          <section className="p-8 sm:p-10 lg:p-12">
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.3em] text-slate-400">Client Access</p>
+                <h2 className="text-3xl font-black text-slate-900 mt-2">
+                  {mode === 'login' ? 'Welcome Back' : 'Create Account'}
+                </h2>
+                <p className="text-sm text-slate-500 mt-2">
+                  {mode === 'login'
+                    ? 'Sign in to continue to your FinBroker workspace.'
+                    : 'Register to unlock credit insights and service tracking.'}
+                </p>
+              </div>
+              <div className="hidden lg:flex items-center gap-2 bg-slate-100 rounded-xl p-1">
+                <button
+                  type="button"
+                  onClick={() => setMode('login')}
+                  className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+                    mode === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
+                  }`}
+                >
+                  Login
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode('register')}
+                  className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+                    mode === 'register' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
+                  }`}
+                >
+                  Register
+                </button>
+              </div>
             </div>
 
-            {/* Tab Navigation */}
-            <div className="flex border-b border-slate-200">
+            <div className="flex lg:hidden items-center gap-2 bg-slate-100 rounded-xl p-1 mb-8">
               <button
+                type="button"
                 onClick={() => setMode('login')}
-                className={`flex-1 py-4 px-6 font-semibold text-sm transition-all relative ${
-                  mode === 'login'
-                    ? 'text-indigo-600'
-                    : 'text-slate-600 hover:text-slate-900'
+                className={`flex-1 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+                  mode === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
                 }`}
               >
                 Login
-                {mode === 'login' && (
-                  <motion.div
-                    layoutId="tab-underline"
-                    className="absolute bottom-0 left-0 right-0 h-1 bg-indigo-600"
-                    transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                  />
-                )}
               </button>
-
               <button
+                type="button"
                 onClick={() => setMode('register')}
-                className={`flex-1 py-4 px-6 font-semibold text-sm transition-all relative ${
-                  mode === 'register'
-                    ? 'text-indigo-600'
-                    : 'text-slate-600 hover:text-slate-900'
+                className={`flex-1 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+                  mode === 'register' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
                 }`}
               >
                 Register
-                {mode === 'register' && (
-                  <motion.div
-                    layoutId="tab-underline"
-                    className="absolute bottom-0 left-0 right-0 h-1 bg-indigo-600"
-                    transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                  />
-                )}
               </button>
             </div>
 
-            {/* Content */}
-            <div className="px-6 sm:px-8 lg:px-10 py-7 lg:py-6">
-              <AnimatePresence mode="wait" custom={mode === 'login' ? 'left' : 'right'}>
-              {/* LOGIN FORM */}
+            <AnimatePresence mode="wait" custom={mode === 'login' ? 'left' : 'right'}>
               {mode === 'login' && (
                 <motion.form
                   key="login-form"
-                  onSubmit={handleLoginSubmit}
+                  onSubmit={loginFormik.handleSubmit}
                   variants={tabVariants}
                   initial="initial"
                   animate="enter"
                   exit="exit"
                   custom={mode === 'login' ? 'left' : 'right'}
-                  className="space-y-5 lg:space-y-4"
+                  className="space-y-5"
                 >
                   {/* Error Message */}
                   {(localError || authError) && (
@@ -362,11 +428,11 @@ export default function LoginPage() {
                     name="email"
                     type="email"
                     placeholder="Enter your email"
-                    value={loginForm.email}
-                    onChange={handleLoginChange}
-                    onBlur={handleLoginBlur}
-                    error={loginErrors.email}
-                    touched={loginTouched.email}
+                    value={loginFormik.values.email}
+                    onChange={loginFormik.handleChange}
+                    onBlur={loginFormik.handleBlur}
+                    error={loginFormik.errors.email}
+                    touched={loginFormik.touched.email}
                     icon={Mail}
                     required
                     helperText="We'll never share your email"
@@ -400,21 +466,21 @@ export default function LoginPage() {
                         type={showPassword ? 'text' : 'password'}
                         name="password"
                         placeholder="Enter your password"
-                        value={loginForm.password}
-                        onChange={handleLoginChange}
-                        onBlur={handleLoginBlur}
+                        value={loginFormik.values.password}
+                        onChange={loginFormik.handleChange}
+                        onBlur={loginFormik.handleBlur}
                         disabled={loading}
                         className={`
                           w-full pl-10 px-4 py-3 border border-slate-300 rounded-lg
                           focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent
                           transition-all duration-200 disabled:bg-slate-100 disabled:cursor-not-allowed
-                          ${loginErrors.password ? 'border-red-500 focus:ring-red-500' : ''}
+                          ${loginFormik.errors.password && loginFormik.touched.password ? 'border-red-500 focus:ring-red-500' : ''}
                         `}
                       />
                     </div>
 
-                    {loginTouched.password && loginErrors.password && (
-                      <p className="mt-2 text-sm text-red-600">{loginErrors.password}</p>
+                    {loginFormik.touched.password && loginFormik.errors.password && (
+                      <p className="mt-2 text-sm text-red-600">{loginFormik.errors.password}</p>
                     )}
                   </div>
 
@@ -424,8 +490,8 @@ export default function LoginPage() {
                       <input
                         type="checkbox"
                         name="rememberMe"
-                        checked={loginForm.rememberMe}
-                        onChange={handleLoginChange}
+                        checked={loginFormik.values.rememberMe}
+                        onChange={loginFormik.handleChange}
                         className="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-2 focus:ring-indigo-600 cursor-pointer"
                       />
                       Remember me (2 days)
@@ -439,32 +505,32 @@ export default function LoginPage() {
                   </div>
 
                   <p className="text-xs text-slate-500">
-                    Session duration aligns with your selection for secure access.
+                    Session length follows your selection for secure access.
                   </p>
 
                   {/* Trust Badge */}
                   <div className="p-3 bg-green-50 border border-green-200 rounded-lg flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-green-600" />
                     <p className="text-xs text-green-700">
-                      Your credentials are securely encrypted and protected.
+                      Secure, encrypted access with continuous monitoring.
                     </p>
                   </div>
 
                   {/* Login Button */}
                   <button
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || loginFormik.isSubmitting}
                     className={`
                       w-full py-3 px-4 rounded-lg font-bold text-white transition-all duration-200
                       flex items-center justify-center gap-2
                       ${
-                        loading
+                        loading || loginFormik.isSubmitting
                           ? 'bg-slate-400 cursor-not-allowed'
                           : 'bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 active:scale-95'
                       }
                     `}
                   >
-                    {loading ? (
+                    {loading || loginFormik.isSubmitting ? (
                       <>
                         <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
                         Logging in...
@@ -477,20 +543,23 @@ export default function LoginPage() {
                     )}
                   </button>
 
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
+                    <p className="font-semibold text-slate-700">Need help?</p>
+                    <p className="mt-1">Contact support at support@finbroker.in or call +91 1860 1800.</p>
+                  </div>
                 </motion.form>
               )}
 
-              {/* REGISTER FORM */}
               {mode === 'register' && (
                 <motion.form
                   key="register-form"
-                  onSubmit={handleRegisterSubmit}
+                  onSubmit={registerFormik.handleSubmit}
                   variants={tabVariants}
                   initial="initial"
                   animate="enter"
                   exit="exit"
                   custom={mode === 'register' ? 'left' : 'right'}
-                  className="space-y-5 lg:space-y-4"
+                  className="space-y-5"
                 >
                   {/* Error Message */}
                   {(localError || authError) && (
@@ -515,11 +584,11 @@ export default function LoginPage() {
                       name="fullName"
                       type="text"
                       placeholder="Enter your full name"
-                      value={registerForm.fullName}
-                      onChange={handleRegisterChange}
-                      onBlur={handleRegisterBlur}
-                      error={registerErrors.fullName}
-                      touched={registerTouched.fullName}
+                      value={registerFormik.values.fullName}
+                      onChange={registerFormik.handleChange}
+                      onBlur={registerFormik.handleBlur}
+                      error={registerFormik.errors.fullName}
+                      touched={registerFormik.touched.fullName}
                       icon={User}
                       required
                     />
@@ -530,11 +599,11 @@ export default function LoginPage() {
                       name="email"
                       type="email"
                       placeholder="Enter your email"
-                      value={registerForm.email}
-                      onChange={handleRegisterChange}
-                      onBlur={handleRegisterBlur}
-                      error={registerErrors.email}
-                      touched={registerTouched.email}
+                      value={registerFormik.values.email}
+                      onChange={registerFormik.handleChange}
+                      onBlur={registerFormik.handleBlur}
+                      error={registerFormik.errors.email}
+                      touched={registerFormik.touched.email}
                       icon={Mail}
                       required
                     />
@@ -545,11 +614,11 @@ export default function LoginPage() {
                       name="phone"
                       type="tel"
                       placeholder="+91 98765 43210"
-                      value={registerForm.phone}
-                      onChange={handleRegisterChange}
-                      onBlur={handleRegisterBlur}
-                      error={registerErrors.phone}
-                      touched={registerTouched.phone}
+                      value={registerFormik.values.phone}
+                      onChange={registerFormik.handleChange}
+                      onBlur={registerFormik.handleBlur}
+                      error={registerFormik.errors.phone}
+                      touched={registerFormik.touched.phone}
                       icon={Phone}
                       required
                     />
@@ -558,12 +627,13 @@ export default function LoginPage() {
                     <GenderSelector
                       label="Gender"
                       name="gender"
-                      value={registerForm.gender}
-                      onChange={(value) =>
-                        setRegisterForm((prev) => ({ ...prev, gender: value }))
-                      }
-                      error={registerErrors.gender}
-                      touched={registerTouched.gender}
+                      value={registerFormik.values.gender}
+                      onChange={(value) => {
+                        registerFormik.setFieldValue('gender', value);
+                        registerFormik.setFieldTouched('gender', true, false);
+                      }}
+                      error={registerFormik.errors.gender}
+                      touched={registerFormik.touched.gender}
                       required
                     />
                   </div>
@@ -596,27 +666,27 @@ export default function LoginPage() {
                         type={showPassword ? 'text' : 'password'}
                         name="password"
                         placeholder="Create a strong password"
-                        value={registerForm.password}
-                        onChange={handleRegisterChange}
-                        onBlur={handleRegisterBlur}
+                        value={registerFormik.values.password}
+                        onChange={registerFormik.handleChange}
+                        onBlur={registerFormik.handleBlur}
                         disabled={loading}
                         className={`
                           w-full pl-10 px-4 py-3 border border-slate-300 rounded-lg
                           focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent
                           transition-all duration-200 disabled:bg-slate-100 disabled:cursor-not-allowed
-                          ${registerErrors.password ? 'border-red-500 focus:ring-red-500' : ''}
+                          ${registerFormik.errors.password && registerFormik.touched.password ? 'border-red-500 focus:ring-red-500' : ''}
                         `}
                       />
                     </div>
 
-                    {registerTouched.password && registerErrors.password && (
-                      <p className="mt-2 text-sm text-red-600">{registerErrors.password}</p>
+                    {registerFormik.touched.password && registerFormik.errors.password && (
+                      <p className="mt-2 text-sm text-red-600">{registerFormik.errors.password}</p>
                     )}
 
                     {/* Password Strength Indicator */}
-                    {registerForm.password && (
+                    {registerFormik.values.password && (
                       <div className="mt-3">
-                        <PasswordStrengthIndicator password={registerForm.password} />
+                        <PasswordStrengthIndicator password={registerFormik.values.password} />
                       </div>
                     )}
                   </div>
@@ -649,21 +719,21 @@ export default function LoginPage() {
                         type={showPasswordConfirm ? 'text' : 'password'}
                         name="passwordConfirm"
                         placeholder="Re-enter your password"
-                        value={registerForm.passwordConfirm}
-                        onChange={handleRegisterChange}
-                        onBlur={handleRegisterBlur}
+                        value={registerFormik.values.passwordConfirm}
+                        onChange={registerFormik.handleChange}
+                        onBlur={registerFormik.handleBlur}
                         disabled={loading}
                         className={`
                           w-full pl-10 px-4 py-3 border border-slate-300 rounded-lg
                           focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent
                           transition-all duration-200 disabled:bg-slate-100 disabled:cursor-not-allowed
-                          ${registerErrors.passwordConfirm ? 'border-red-500 focus:ring-red-500' : ''}
+                          ${registerFormik.errors.passwordConfirm && registerFormik.touched.passwordConfirm ? 'border-red-500 focus:ring-red-500' : ''}
                         `}
                       />
                     </div>
 
-                    {registerTouched.passwordConfirm && registerErrors.passwordConfirm && (
-                      <p className="mt-2 text-sm text-red-600">{registerErrors.passwordConfirm}</p>
+                    {registerFormik.touched.passwordConfirm && registerFormik.errors.passwordConfirm && (
+                      <p className="mt-2 text-sm text-red-600">{registerFormik.errors.passwordConfirm}</p>
                     )}
                   </div>
 
@@ -674,8 +744,8 @@ export default function LoginPage() {
                         type="checkbox"
                         id="termsAccepted"
                         name="termsAccepted"
-                        checked={registerForm.termsAccepted}
-                        onChange={handleRegisterChange}
+                        checked={registerFormik.values.termsAccepted}
+                        onChange={registerFormik.handleChange}
                         className="mt-1 w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-2 focus:ring-indigo-600 cursor-pointer"
                       />
                       <label htmlFor="termsAccepted" className="text-xs text-slate-600">
@@ -696,10 +766,10 @@ export default function LoginPage() {
                       </label>
                     </div>
 
-                    {registerTouched.termsAccepted && registerErrors.termsAccepted && (
+                    {registerFormik.touched.termsAccepted && registerFormik.errors.termsAccepted && (
                       <p className="text-sm text-red-600 flex items-center gap-1">
                         <Shield size={16} />
-                        <span>{registerErrors.termsAccepted}</span>
+                        <span>{registerFormik.errors.termsAccepted}</span>
                       </p>
                     )}
                   </div>
@@ -707,18 +777,18 @@ export default function LoginPage() {
                   {/* Register Button */}
                   <button
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || registerFormik.isSubmitting}
                     className={`
                       w-full py-3 px-4 rounded-lg font-bold text-white transition-all duration-200
                       flex items-center justify-center gap-2
                       ${
-                        loading
+                        loading || registerFormik.isSubmitting
                           ? 'bg-slate-400 cursor-not-allowed'
                           : 'bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 active:scale-95'
                       }
                     `}
                   >
-                    {loading ? (
+                    {loading || registerFormik.isSubmitting ? (
                       <>
                         <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
                         Creating account...
@@ -735,18 +805,23 @@ export default function LoginPage() {
                   <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg flex items-center gap-2">
                     <Shield size={16} className="text-blue-600" />
                     <p className="text-xs text-blue-700">
-                      Your information is encrypted and protected.
+                      Your onboarding data is protected with bank-grade encryption.
                     </p>
+                  </div>
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
+                    <p className="font-semibold text-slate-700">What happens next?</p>
+                    <p className="mt-1">You can immediately access services and submit applications after sign up.</p>
                   </div>
                 </motion.form>
               )}
             </AnimatePresence>
-          </div>
-          </div>
+            <p className="text-xs text-slate-400 mt-8">
+              By continuing, you acknowledge FinBroker's secure data handling practices.
+            </p>
+          </section>
         </div>
 
-        {/* Footer */}
-        <p className="text-center text-xs text-slate-600 mt-6">
+        <p className="text-center text-xs text-slate-500 mt-6">
           © 2025 FinBroker. All rights reserved.
         </p>
       </motion.div>
