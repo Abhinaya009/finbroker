@@ -4,12 +4,15 @@
 
 import { useState } from 'react';
 import { X, Plus, AlertCircle } from 'lucide-react';
-import { SERVICE_CATEGORIES } from '../../data/servicesData';
+import { useServices } from '../../context/ServicesContext';
 
 const CreateServiceModal = ({ isOpen, onClose, onCreate }) => {
+  const { categories } = useServices();
+  const firstCategory = Object.keys(categories)[0] || 'LOAN';
+  
   const [formData, setFormData] = useState({
     serviceName: '',
-    category: 'LOAN',
+    category: firstCategory,
     interestRate: '',
     tenure: '',
     adoptionUsers: 0,
@@ -210,7 +213,7 @@ const CreateServiceModal = ({ isOpen, onClose, onCreate }) => {
                     onChange={(e) => handleChange('category', e.target.value)}
                     className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
                   >
-                    {Object.entries(SERVICE_CATEGORIES).map(([key, config]) => (
+                    {Object.entries(categories).map(([key, config]) => (
                       <option key={key} value={key}>
                         {config.icon} {config.label}
                       </option>

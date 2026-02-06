@@ -1,49 +1,40 @@
 /**
- * Services Page - Main services inventory page with search, filters, and grid view
+ * Services Page - Category overview with category cards
  */
 
 import { useState } from 'react';
-import { Plus, Search, Filter, TrendingUp, Users, CheckCircle, AlertCircle } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { TrendingUp, Users, CheckCircle, AlertCircle, Layers, Plus } from 'lucide-react';
 import BankAppShell from '../../components/layout/BankAppShell';
-import ServiceCard from '../../components/services/ServiceCard';
-import ServiceDetailsDrawer from '../../components/services/ServiceDetailsDrawer';
-import CreateServiceModal from '../../components/services/CreateServiceModal';
+import CategoryCard from '../../components/services/CategoryCard';
+import AddCategoryModal from '../../components/services/AddCategoryModal';
 import { useServices } from '../../context/ServicesContext';
-import { SERVICE_CATEGORIES } from '../../data/servicesData';
 
 const Services = () => {
-  const {
-    services,
-    selectedService,
-    isDrawerOpen,
-    isModalOpen,
-    searchServices,
-    createService,
-    toggleServiceStatus,
-    openServiceDrawer,
-    closeServiceDrawer,
-    openCreateModal,
-    closeCreateModal,
-    getStatistics,
-  } = useServices();
-
-  const [searchTerm, setSearchTerm] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('ALL');
-
-  // Get filtered services
-  const filteredServices = searchServices(searchTerm, categoryFilter);
+  const navigate = useNavigate();
+  const { services, categories, getStatistics, createCategory } = useServices();
+  
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
 
   // Get statistics
   const stats = getStatistics();
 
-  const handleCreateService = (serviceData) => {
-    createService(serviceData);
+  // Group services by category
+  const servicesByCategory = Object.keys(categories).reduce((acc, category) => {
+    acc[category] = services.filter(s => s.category === category);
+    return acc;
+  }, {});
+
+  const handleCategoryClick = (category) => {
+    navigate(`/services/${category}`);
   };
 
-  const handleEditService = (service) => {
-    console.log('Edit service:', service.id);
-    // Add edit functionality here
+  const handleCreateCategory = (categoryData) => {
+    createCategory(categoryData);
+    setIsCategoryModalOpen(false);
   };
+
+  const existingCategoryKeys = Object.keys(categories);
 
   return (
     <BankAppShell>
@@ -52,22 +43,30 @@ const Services = () => {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-              Service Offerings
+              Manage Services
             </h1>
             <p className="text-sm text-slate-500 mt-2">
-              Showing services for your bank · {filteredServices.length} total
+              Browse service categories and manage offerings · {stats.totalServices} total services
             </p>
           </div>
-          <button
-            onClick={openCreateModal}
-            className="flex items-center gap-2 bg-indigo-600 text-white rounded-xl px-5 py-3 text-sm font-semibold hover:bg-indigo-700 transition-colors shadow-sm"
-          >
-            <Plus size={18} />
-            Create New Service
-          </button>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 px-4 py-2 bg-indigo-50 rounded-xl border border-indigo-100">
+              <Layers size={18} className="text-indigo-600" />
+              <span className="text-sm font-semibold text-indigo-900">
+                {Object.keys(categories).length} Categories
+              </span>
+            </div>
+            <button
+              onClick={() => setIsCategoryModalOpen(true)}
+              className="flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-xl px-5 py-2.5 text-sm font-semibold hover:from-indigo-700 hover:to-indigo-800 transition-all shadow-lg shadow-indigo-500/30"
+            >
+              <Plus size={18} />
+              Create Category
+            </button>
+          </div>
         </div>
 
-        {/* Statistics Cards */}
+        {/* Overall Statistics Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
             <div className="flex items-center justify-between mb-2">
@@ -118,96 +117,34 @@ const Services = () => {
           </div>
         </div>
 
-        {/* Search & Filters */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-          <div className="flex flex-col lg:flex-row gap-4">
-            {/* Search */}
-            <div className="flex-1 relative">
-              <Search
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-                size={18}
-              />
-              <input
-                type="text"
-                placeholder="Search services by name or ID..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-11 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-              />
-            </div>
-
-            {/* Category Filter */}
-            <div className="relative min-w-[220px]">
-              <Filter
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
-                size={18}
-              />
-              <select
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                className="w-full pl-11 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 appearance-none bg-white cursor-pointer"
-              >
-                <option value="ALL">All Categories</option>
-                {Object.entries(SERVICE_CATEGORIES).map(([key, config]) => (
-                  <option key={key} value={key}>
-                    {config.icon} {config.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+        {/* Category Cards Section */}
+        <div>
+          <div className="mb-4">
+            <h2 className="text-xl font-bold text-slate-900">Service Categories</h2>
+            <p className="text-sm text-slate-500 mt-1">
+              Select a category to view and manage related services
+            </p>
           </div>
-        </div>
-
-        {/* Services Grid */}
-        {filteredServices.length > 0 ? (
-          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-            {filteredServices.map((service) => (
-              <ServiceCard
-                key={service.id}
-                service={service}
-                onClick={openServiceDrawer}
-                onToggleStatus={toggleServiceStatus}
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+            {Object.keys(categories).map((category) => (
+              <CategoryCard
+                key={category}
+                category={category}
+                services={servicesByCategory[category]}
+                onClick={handleCategoryClick}
               />
             ))}
           </div>
-        ) : (
-          // Empty State
-          <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center shadow-sm">
-            <div className="max-w-md mx-auto">
-              <div className="h-16 w-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4">
-                <Search size={32} className="text-slate-400" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 mb-2">No services found</h3>
-              <p className="text-sm text-slate-500 mb-6">
-                Try adjusting your search or filters to find what you're looking for.
-              </p>
-              <button
-                onClick={() => {
-                  setSearchTerm('');
-                  setCategoryFilter('ALL');
-                }}
-                className="px-6 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 transition-colors"
-              >
-                Clear Filters
-              </button>
-            </div>
-          </div>
-        )}
+        </div>
       </div>
 
-      {/* Service Details Drawer */}
-      <ServiceDetailsDrawer
-        service={selectedService}
-        isOpen={isDrawerOpen}
-        onClose={closeServiceDrawer}
-        onEdit={handleEditService}
-      />
-
-      {/* Create Service Modal */}
-      <CreateServiceModal
-        isOpen={isModalOpen}
-        onClose={closeCreateModal}
-        onCreate={handleCreateService}
+      {/* Add Category Modal */}
+      <AddCategoryModal
+        isOpen={isCategoryModalOpen}
+        onClose={() => setIsCategoryModalOpen(false)}
+        onCreate={handleCreateCategory}
+        existingCategories={existingCategoryKeys}
       />
     </BankAppShell>
   );
