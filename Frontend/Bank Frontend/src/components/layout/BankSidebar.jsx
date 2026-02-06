@@ -12,7 +12,7 @@ import {
 
 const NAV_ITEMS = [
   { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
-  { label: 'Services', to: '/services', icon: CreditCard },
+  { label: 'Manage Services', to: '/services', icon: CreditCard },
   { label: 'Customer Insights', to: '/bank/customer-insights', icon: Users },
   { label: 'Applications', to: '/applications', icon: BarChart3 },
   { label: 'Complaints', to: '/complaints', icon: MessageSquare },

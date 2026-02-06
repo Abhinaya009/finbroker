@@ -1,15 +1,16 @@
 /**
  * ServicesContext - Global state management for Bank Services
- * Provides CRUD operations for service management
+ * Provides CRUD operations for service management and categories
  */
 
 import { createContext, useContext, useState, useCallback } from 'react';
-import { mockServices } from '../data/servicesData';
+import { mockServices, SERVICE_CATEGORIES as DEFAULT_CATEGORIES } from '../data/servicesData';
 
 const ServicesContext = createContext(null);
 
 export const ServicesProvider = ({ children }) => {
   const [services, setServices] = useState(mockServices);
+  const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [selectedService, setSelectedService] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -125,6 +126,51 @@ export const ServicesProvider = ({ children }) => {
     );
   }, []);
 
+  // Deactivate service (archive - stops new onboarding, keeps existing users)
+  const deactivateService = useCallback((id, reason = '') => {
+    setServices((prev) =>
+      prev.map((service) =>
+        service.id === id
+          ? {
+              ...service,
+              status: 'INACTIVE',
+              deactivatedAt: new Date().toISOString(),
+              deactivationReason: reason,
+              lastUpdated: new Date().toISOString(),
+            }
+          : service,
+      ),
+    );
+    
+    // Log audit trail
+    console.log(`[AUDIT] Service ${id} deactivated at ${new Date().toISOString()}`, {
+      reason,
+      action: 'DEACTIVATE',
+      reversible: true,
+    });
+  }, []);
+
+  // Reactivate service (restore from inactive)
+  const reactivateService = useCallback((id) => {
+    setServices((prev) =>
+      prev.map((service) =>
+        service.id === id && service.status === 'INACTIVE'
+          ? {
+              ...service,
+              status: 'LIVE',
+              reactivatedAt: new Date().toISOString(),
+              lastUpdated: new Date().toISOString(),
+            }
+          : service,
+      ),
+    );
+    
+    // Log audit trail
+    console.log(`[AUDIT] Service ${id} reactivated at ${new Date().toISOString()}`, {
+      action: 'REACTIVATE',
+    });
+  }, []);
+
   // Open service details drawer
   const openServiceDrawer = useCallback((service) => {
     setSelectedService(service);
@@ -167,9 +213,51 @@ export const ServicesProvider = ({ children }) => {
     };
   }, [services]);
 
+  // Get all categories
+  const getAllCategories = useCallback(() => {
+    return categories;
+  }, [categories]);
+
+  // Create new category
+  const createCategory = useCallback((categoryData) => {
+    const { key, config } = categoryData;
+    
+    setCategories((prev) => ({
+      ...prev,
+      [key]: config,
+    }));
+    
+    return { key, config };
+  }, []);
+
+  // Update existing category
+  const updateCategory = useCallback((key, config) => {
+    setCategories((prev) => ({
+      ...prev,
+      [key]: config,
+    }));
+  }, []);
+
+  // Delete category (only if no services use it)
+  const deleteCategory = useCallback((key) => {
+    const servicesInCategory = services.filter(s => s.category === key);
+    if (servicesInCategory.length > 0) {
+      return { success: false, message: 'Cannot delete category with existing services' };
+    }
+    
+    setCategories((prev) => {
+      const newCategories = { ...prev };
+      delete newCategories[key];
+      return newCategories;
+    });
+    
+    return { success: true };
+  }, [services]);
+
   const value = {
     // State
     services,
+    categories,
     selectedService,
     isDrawerOpen,
     isModalOpen,
@@ -183,6 +271,14 @@ export const ServicesProvider = ({ children }) => {
     updateService,
     deleteService,
     toggleServiceStatus,
+    deactivateService,
+    reactivateService,
+
+    // Category operations
+    getAllCategories,
+    createCategory,
+    updateCategory,
+    deleteCategory,
 
     // UI operations
     openServiceDrawer,

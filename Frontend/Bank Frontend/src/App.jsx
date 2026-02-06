@@ -6,6 +6,8 @@ import Complaints from './pages/bank/Complaints'
 import AnalyticsGrowth from './pages/bank/AnalyticsGrowth'
 import Applications from './pages/bank/Applications'
 import Services from './pages/bank/Services'
+import CategoryServicesView from './pages/bank/CategoryServicesView'
+import ServiceDetailPage from './pages/bank/ServiceDetailPage'
 import Unauthorized from './pages/Unauthorized'
 import ProtectedRoute from './routes/ProtectedRoute'
 import AppWithSessionManagement from './components/common/AppWithSessionManagement'
@@ -51,6 +53,22 @@ function App() {
         element={
           <ProtectedRoute allowedRoles={['ADMIN', 'BANK']}>
             <Services />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/services/:category"
+        element={
+          <ProtectedRoute allowedRoles={['ADMIN', 'BANK']}>
+            <CategoryServicesView />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/services/:category/:serviceId"
+        element={
+          <ProtectedRoute allowedRoles={['ADMIN', 'BANK']}>
+            <ServiceDetailPage />
           </ProtectedRoute>
         }
       />
