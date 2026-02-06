@@ -7,7 +7,6 @@ import {
   validatePassword,
   validatePasswordMatch,
   validateBankName,
-  validateGSTNumber,
   validateLicenseId,
   getPasswordStrength,
   checkBankNameAvailability,
@@ -27,6 +26,7 @@ const BankRegistration = () => {
   const [step1Data, setStep1Data] = useState({
     bankName: '',
     email: '',
+    licenseId: '',
     errors: {},
   });
 
@@ -40,24 +40,12 @@ const BankRegistration = () => {
     errors: {},
   });
 
-  // Step 3: Documents & Compliance
-  const [step3Data, setStep3Data] = useState({
-    licenseId: '',
-    gstNumber: '',
-    logoFile: null,
-    logoPreview: null,
-    licenseFile: null,
-    gstFile: null,
-    errors: {},
-  });
-
   // Save draft functionality
   const saveDraft = () => {
     const draft = {
       currentStep,
       step1Data,
       step2Data,
-      step3Data,
       savedAt: new Date().toISOString(),
     };
     localStorage.setItem('finbroker-registration-draft', JSON.stringify(draft));
@@ -73,7 +61,6 @@ const BankRegistration = () => {
       setCurrentStep(parsed.currentStep);
       setStep1Data(parsed.step1Data);
       setStep2Data(parsed.step2Data);
-      setStep3Data(parsed.step3Data);
       setSuccessMessage('Draft loaded successfully.');
       setTimeout(() => setSuccessMessage(null), 3000);
     }
@@ -91,6 +78,11 @@ const BankRegistration = () => {
     const emailErrors = validateEmail(step1Data.email);
     if (emailErrors.length > 0) {
       errors.email = emailErrors[0];
+    }
+
+    const licenseErrors = validateLicenseId(step1Data.licenseId);
+    if (licenseErrors.length > 0) {
+      errors.licenseId = licenseErrors[0];
     }
 
     // Check availability (simulated)
@@ -119,14 +111,6 @@ const BankRegistration = () => {
       [name]: value,
       errors: { ...prev.errors, [name]: null },
     }));
-  };
-
-  const handleStep1Next = async () => {
-    const isValid = await validateStep1();
-    if (isValid) {
-      setCurrentStep(2);
-      setApiError(null);
-    }
   };
 
   // ===== STEP 2: SECURITY =====
@@ -167,73 +151,15 @@ const BankRegistration = () => {
     });
   };
 
-  const handleStep2Next = () => {
-    const isValid = validateStep2();
-    if (isValid) {
-      setCurrentStep(3);
-      setApiError(null);
-    }
-  };
-
-  // ===== STEP 3: DOCUMENTS =====
-  const validateStep3 = () => {
-    const errors = {};
-
-    const licenseErrors = validateLicenseId(step3Data.licenseId);
-    if (licenseErrors.length > 0) {
-      errors.licenseId = licenseErrors[0];
-    }
-
-    const gstErrors = validateGSTNumber(step3Data.gstNumber);
-    if (gstErrors.length > 0) {
-      errors.gstNumber = gstErrors[0];
-    }
-
-    if (!step3Data.logoFile) {
-      errors.logo = 'Bank logo is required';
-    }
-
-    setStep3Data((prev) => ({ ...prev, errors }));
-    return Object.keys(errors).length === 0;
-  };
-
-  const handleFileChange = (e) => {
-    const { name, files } = e.target;
-    const file = files[0];
-
-    if (file) {
-      setStep3Data((prev) => ({
-        ...prev,
-        [name]: file,
-        errors: { ...prev.errors, [name]: null },
-      }));
-
-      // Generate preview for logo
-      if (name === 'logoFile') {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          setStep3Data((prev) => ({
-            ...prev,
-            logoPreview: reader.result,
-          }));
-        };
-        reader.readAsDataURL(file);
-      }
-    }
-  };
-
-  const handleStep3Change = (e) => {
-    const { name, value } = e.target;
-    setStep3Data((prev) => ({
-      ...prev,
-      [name]: value,
-      errors: { ...prev.errors, [name]: null },
-    }));
-  };
-
   const handleSubmit = async () => {
-    const isValid = validateStep3();
-    if (!isValid) return;
+    // Validate all fields
+    const isStep1Valid = await validateStep1();
+    const isStep2Valid = validateStep2();
+
+    if (!isStep1Valid || !isStep2Valid) {
+      // If validation fails, errors are already set in state
+      return;
+    }
 
     setIsSubmitting(true);
     setApiError(null);
@@ -243,9 +169,9 @@ const BankRegistration = () => {
         bankName: step1Data.bankName,
         email: step1Data.email,
         password: step2Data.password,
-        licenseId: step3Data.licenseId,
-        gstNumber: step3Data.gstNumber,
-        logo: step3Data.logoPreview,
+        licenseId: step1Data.licenseId,
+        gstNumber: '',
+        logo: null,
       });
 
       if (!response.success) {
@@ -258,7 +184,7 @@ const BankRegistration = () => {
         ...response.data,
         bankName: step1Data.bankName,
         email: step1Data.email,
-        logo: step3Data.logoPreview,
+        logo: null,
       });
 
       if (registerResult.success) {
@@ -288,50 +214,7 @@ const BankRegistration = () => {
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">FinBroker</h1>
-          <p className="text-gray-600">One platform. Every bank.</p>
-        </div>
-
-        {/* Progress Indicator */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between">
-            {[1, 2, 3].map((step) => (
-              <div key={step} className="flex items-center">
-                <div
-                  className={`flex items-center justify-center w-10 h-10 rounded-full font-semibold transition-all ${
-                    step < currentStep
-                      ? 'bg-green-500 text-white'
-                      : step === currentStep
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-gray-300 text-gray-600'
-                  }`}
-                >
-                  {step < currentStep ? (
-                    <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
-                      <path
-                        fillRule="evenodd"
-                        d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                  ) : (
-                    step
-                  )}
-                </div>
-                {step < 3 && (
-                  <div
-                    className={`w-16 h-1 mx-2 transition-all ${
-                      step < currentStep ? 'bg-green-500' : 'bg-gray-300'
-                    }`}
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-          <div className="flex justify-between text-sm text-gray-600 mt-2">
-            <span>Bank Details</span>
-            <span>Security</span>
-            <span>Documents</span>
-          </div>
+          <p className="text-gray-600">Bank Registration</p>
         </div>
 
         {/* Form Card */}
@@ -367,16 +250,15 @@ const BankRegistration = () => {
             </div>
           )}
 
-          <div className="p-8">
-            {/* STEP 1: BANK DETAILS */}
-            {currentStep === 1 && (
-              <div className="space-y-6">
-                <h2 className="text-2xl font-bold text-gray-900 mb-6">Bank Details</h2>
+          <div className="p-8 space-y-8">
+            {/* BANK DETAILS SECTION */}
+            <div className="space-y-6">
+              <h2 className="text-xl font-bold text-gray-900 border-b pb-2">Bank Details</h2>
 
-                {/* Bank Name */}
+              <div className="space-y-6">
                 <div>
                   <label htmlFor="bankName" className="block text-sm font-medium text-gray-700 mb-2">
-                    Bank Name (Legal)
+                    Bank Name (Legal) <span className="text-red-500">*</span>
                   </label>
                   <input
                     id="bankName"
@@ -396,10 +278,30 @@ const BankRegistration = () => {
                   <p className="mt-1 text-xs text-gray-500">{step1Data.bankName.length}/100</p>
                 </div>
 
-                {/* Email */}
+                <div>
+                  <label htmlFor="licenseId" className="block text-sm font-medium text-gray-700 mb-2">
+                    License Number <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="licenseId"
+                    name="licenseId"
+                    type="text"
+                    value={step1Data.licenseId}
+                    onChange={handleStep1Change}
+                    placeholder="e.g., RBI-HDFC-2024-001"
+                    maxLength="50"
+                    className={`w-full px-4 py-2 border rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition ${
+                      step1Data.errors.licenseId ? 'border-red-500 bg-red-50' : 'border-gray-300'
+                    }`}
+                  />
+                  {step1Data.errors.licenseId && (
+                    <p className="mt-1 text-sm text-red-600">{step1Data.errors.licenseId}</p>
+                  )}
+                </div>
+
                 <div>
                   <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                    Official Bank Email
+                    Official Contact Email <span className="text-red-500">*</span>
                   </label>
                   <input
                     id="email"
@@ -418,17 +320,16 @@ const BankRegistration = () => {
                   <p className="mt-1 text-xs text-gray-600">Must use your official bank domain</p>
                 </div>
               </div>
-            )}
+            </div>
 
-            {/* STEP 2: SECURITY */}
-            {currentStep === 2 && (
+            {/* SECURITY SECTION */}
+            <div className="space-y-6">
+              <h2 className="text-xl font-bold text-gray-900 border-b pb-2">Security</h2>
+
               <div className="space-y-6">
-                <h2 className="text-2xl font-bold text-gray-900 mb-6">Set Your Password</h2>
-
-                {/* Password */}
                 <div>
                   <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-                    Password
+                    Password <span className="text-red-500">*</span>
                   </label>
                   <div className="relative mb-2">
                     <input
@@ -473,10 +374,9 @@ const BankRegistration = () => {
                     </button>
                   </div>
 
-                  {/* Password Strength Indicator */}
                   {step2Data.password && (
                     <div className="mb-2">
-                      <div className="flex items-center justify-between mb-1">
+                       <div className="flex items-center justify-between mb-1">
                         <span className="text-xs text-gray-600">Password Strength:</span>
                         <span
                           className={`text-xs font-semibold ${
@@ -507,23 +407,22 @@ const BankRegistration = () => {
                       </div>
                     </div>
                   )}
-
+                  
                   {step2Data.errors.password && (
                     <p className="mt-1 text-sm text-red-600">{step2Data.errors.password}</p>
                   )}
-
-                  <p className="mt-2 text-xs text-gray-600">
+                 
+                   <p className="mt-2 text-xs text-gray-600">
                     Must contain: 8+ chars, uppercase, lowercase, number, special character
                   </p>
                 </div>
 
-                {/* Confirm Password */}
                 <div>
-                  <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
-                    Confirm Password
+                   <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
+                    Confirm Password <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
-                    <input
+                     <input
                       id="confirmPassword"
                       name="confirmPassword"
                       type={step2Data.showConfirmPassword ? 'text' : 'password'}
@@ -534,7 +433,7 @@ const BankRegistration = () => {
                         step2Data.errors.confirmPassword ? 'border-red-500 bg-red-50' : 'border-gray-300'
                       }`}
                     />
-                    <button
+                     <button
                       type="button"
                       onClick={() =>
                         setStep2Data((prev) => ({
@@ -569,206 +468,28 @@ const BankRegistration = () => {
                   )}
                 </div>
               </div>
-            )}
-
-            {/* STEP 3: DOCUMENTS */}
-            {currentStep === 3 && (
-              <div className="space-y-6">
-                <h2 className="text-2xl font-bold text-gray-900 mb-6">Documentation & Compliance</h2>
-
-                {/* Bank Logo */}
-                <div>
-                  <label htmlFor="logo" className="block text-sm font-medium text-gray-700 mb-2">
-                    Bank Logo
-                  </label>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-center w-full">
-                      <label
-                        htmlFor="logoFile"
-                        className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer transition-colors ${
-                          step3Data.errors.logo
-                            ? 'border-red-300 bg-red-50 hover:bg-red-100'
-                            : 'border-gray-300 bg-gray-50 hover:bg-gray-100'
-                        }`}
-                      >
-                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                          <svg
-                            className="w-8 h-8 text-gray-400 mb-2"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M12 4v16m8-8H4"
-                            />
-                          </svg>
-                          <p className="text-sm text-gray-700">
-                            <span className="font-semibold">Click to upload</span> or drag and drop
-                          </p>
-                          <p className="text-xs text-gray-600">PNG, JPG, GIF up to 5MB</p>
-                        </div>
-                        <input
-                          id="logoFile"
-                          name="logoFile"
-                          type="file"
-                          accept="image/*"
-                          onChange={handleFileChange}
-                          className="hidden"
-                        />
-                      </label>
-                    </div>
-
-                    {step3Data.logoPreview && (
-                      <div className="relative w-20 h-20 rounded-lg overflow-hidden border border-gray-300">
-                        <img
-                          src={step3Data.logoPreview}
-                          alt="Bank logo preview"
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    )}
-                  </div>
-                  {step3Data.errors.logo && (
-                    <p className="mt-1 text-sm text-red-600">{step3Data.errors.logo}</p>
-                  )}
-                </div>
-
-                {/* RBI License ID */}
-                <div>
-                  <label htmlFor="licenseId" className="block text-sm font-medium text-gray-700 mb-2">
-                    Bank License / RBI ID
-                  </label>
-                  <input
-                    id="licenseId"
-                    name="licenseId"
-                    type="text"
-                    value={step3Data.licenseId}
-                    onChange={handleStep3Change}
-                    placeholder="e.g., RBI-HDFC-2024-001"
-                    className={`w-full px-4 py-2 border rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition ${
-                      step3Data.errors.licenseId ? 'border-red-500 bg-red-50' : 'border-gray-300'
-                    }`}
-                  />
-                  {step3Data.errors.licenseId && (
-                    <p className="mt-1 text-sm text-red-600">{step3Data.errors.licenseId}</p>
-                  )}
-                </div>
-
-                {/* GST Number */}
-                <div>
-                  <label htmlFor="gstNumber" className="block text-sm font-medium text-gray-700 mb-2">
-                    GST / Registration Number
-                  </label>
-                  <input
-                    id="gstNumber"
-                    name="gstNumber"
-                    type="text"
-                    value={step3Data.gstNumber}
-                    onChange={handleStep3Change}
-                    placeholder="e.g., 27AABCU1234G1Z0"
-                    className={`w-full px-4 py-2 border rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition ${
-                      step3Data.errors.gstNumber ? 'border-red-500 bg-red-50' : 'border-gray-300'
-                    }`}
-                  />
-                  {step3Data.errors.gstNumber && (
-                    <p className="mt-1 text-sm text-red-600">{step3Data.errors.gstNumber}</p>
-                  )}
-                </div>
-
-                {/* License File Upload */}
-                <div>
-                  <label htmlFor="licenseFile" className="block text-sm font-medium text-gray-700 mb-2">
-                    Bank License Certificate (PDF)
-                  </label>
-                  <input
-                    id="licenseFile"
-                    name="licenseFile"
-                    type="file"
-                    accept=".pdf"
-                    onChange={handleFileChange}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                  {step3Data.licenseFile && (
-                    <p className="mt-1 text-sm text-green-600">
-                      ✓ {step3Data.licenseFile.name} uploaded
-                    </p>
-                  )}
-                </div>
-
-                {/* GST File Upload */}
-                <div>
-                  <label htmlFor="gstFile" className="block text-sm font-medium text-gray-700 mb-2">
-                    GST Certificate (PDF)
-                  </label>
-                  <input
-                    id="gstFile"
-                    name="gstFile"
-                    type="file"
-                    accept=".pdf"
-                    onChange={handleFileChange}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                  {step3Data.gstFile && (
-                    <p className="mt-1 text-sm text-green-600">✓ {step3Data.gstFile.name} uploaded</p>
-                  )}
-                </div>
-
-                {/* Compliance Notice */}
-                <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                  <p className="text-sm text-blue-800">
-                    <span className="font-semibold">Note:</span> Your registration will be verified
-                    within 24 hours. A confirmation email will be sent once approved.
-                  </p>
-                </div>
-              </div>
-            )}
+            </div>
           </div>
 
-          {/* Footer - Navigation Buttons */}
           <div className="bg-gray-50 px-8 py-4 border-t border-gray-100 flex items-center justify-between">
-            <div className="flex gap-2">
-              {currentStep > 1 && (
-                <button
-                  onClick={() => setCurrentStep(currentStep - 1)}
-                  className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
-                >
-                  Back
-                </button>
-              )}
-              <button
-                onClick={saveDraft}
-                className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
-              >
-                Save & Continue Later
-              </button>
-            </div>
-
-            <div className="flex gap-2">
-              {currentStep < 3 && (
-                <button
-                  onClick={currentStep === 1 ? handleStep1Next : handleStep2Next}
-                  className="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors"
-                >
-                  Next
-                </button>
-              )}
-              {currentStep === 3 && (
-                <button
-                  onClick={handleSubmit}
-                  disabled={isSubmitting}
-                  className={`px-6 py-2 rounded-lg font-semibold text-white transition-colors ${
-                    isSubmitting
-                      ? 'bg-gray-400 cursor-not-allowed'
-                      : 'bg-green-600 hover:bg-green-700'
-                  }`}
-                >
-                  {isSubmitting ? 'Submitting...' : 'Complete Registration'}
-                </button>
-              )}
-            </div>
+            <button
+               onClick={saveDraft}
+               className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
+            >
+              Save Draft
+            </button>
+            
+            <button
+              onClick={handleSubmit}
+              disabled={isSubmitting}
+               className={`px-8 py-2.5 rounded-lg font-bold text-white shadow-md transition-all transform hover:scale-[1.02] ${
+                isSubmitting
+                  ? 'bg-gray-400 cursor-not-allowed'
+                  : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700'
+              }`}
+            >
+              {isSubmitting ? 'Registering...' : 'Register Bank'}
+            </button>
           </div>
         </div>
 

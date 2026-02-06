@@ -48,13 +48,6 @@ const ComplaintDetailsDrawer = ({ complaint, onClose, onAssign, onResolve }) => 
                   <p className="text-xs font-semibold text-slate-500 mb-2">Status</p>
                   <Badge label={complaint.status} variant={statusVariant[complaint.status]} />
                 </div>
-                <div>
-                  <p className="text-xs font-semibold text-slate-500 mb-2">Priority</p>
-                  <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold border ${priorityColors[complaint.priority]}`}>
-                    {complaint.priority === 'high' && <AlertTriangle size={12} />}
-                    {complaint.priority.toUpperCase()}
-                  </span>
-                </div>
               </div>
 
               {/* Details */}
@@ -131,13 +124,8 @@ const ComplaintDetailsDrawer = ({ complaint, onClose, onAssign, onResolve }) => 
   );
 };
 
-const EnhancedComplaintsWidget = ({ complaints, onViewAll }) => {
+const EnhancedComplaintsWidget = ({ complaints, onViewAll, onResolve }) => {
   const [selectedComplaint, setSelectedComplaint] = useState(null);
-
-  // Calculate metrics
-  const openCount = complaints.filter(c => c.status === 'Open').length;
-  const highPriorityCount = complaints.filter(c => c.priority === 'high').length;
-  const slaRiskCount = complaints.filter(c => c.slaRisk).length;
 
   // Show latest 5 complaints
   const recentComplaints = complaints.slice(0, 5);
@@ -149,59 +137,22 @@ const EnhancedComplaintsWidget = ({ complaints, onViewAll }) => {
   };
 
   const handleResolve = (complaintId) => {
-    console.log('Resolving complaint:', complaintId);
-    // Add your resolve logic here
+    if (onResolve) {
+      onResolve(complaintId);
+    }
     setSelectedComplaint(null);
   };
 
   const handleQuickAction = (action, complaintId, e) => {
     e.stopPropagation();
-    console.log(`${action} complaint:`, complaintId);
-    // Add your quick action logic here
+    if (action === 'resolve' && onResolve) {
+      onResolve(complaintId);
+    }
   };
 
   return (
     <>
       <div className="space-y-6">
-        {/* Metrics Cards */}
-        <div className="grid grid-cols-3 gap-4">
-          <div className="bg-blue-50 rounded-2xl p-4 border border-blue-200">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-blue-500 rounded-xl">
-                <AlertCircle size={20} className="text-white" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-blue-900">{openCount}</p>
-                <p className="text-xs font-semibold text-blue-700">Open</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-rose-50 rounded-2xl p-4 border border-rose-200">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-rose-500 rounded-xl">
-                <AlertTriangle size={20} className="text-white" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-rose-900">{highPriorityCount}</p>
-                <p className="text-xs font-semibold text-rose-700">High Priority</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-orange-50 rounded-2xl p-4 border border-orange-200">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-orange-500 rounded-xl">
-                <Clock size={20} className="text-white" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-orange-900">{slaRiskCount}</p>
-                <p className="text-xs font-semibold text-orange-700">SLA Risk</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
         {/* Complaints List */}
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
           <div className="divide-y divide-slate-200">
@@ -209,22 +160,16 @@ const EnhancedComplaintsWidget = ({ complaints, onViewAll }) => {
               <div
                 key={complaint.id}
                 onClick={() => setSelectedComplaint(complaint)}
-                className="p-4 hover:bg-slate-50 cursor-pointer transition"
+                className="p-6 hover:bg-slate-50 cursor-pointer transition"
               >
-                <div className="flex items-start justify-between mb-2">
+                <div className="flex items-start justify-between mb-4">
                   <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
-                      <h4 className="text-sm font-bold text-slate-900">{complaint.id}</h4>
+                    <div className="flex items-center gap-3 mb-3">
+                      <h4 className="text-base font-bold text-slate-900">{complaint.id}</h4>
                       <Badge label={complaint.status} variant={statusVariant[complaint.status]} />
-                      {complaint.priority === 'high' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">
-                          <AlertTriangle size={10} />
-                          HIGH
-                        </span>
-                      )}
                     </div>
-                    <p className="text-sm text-slate-600 mb-1">{complaint.subject}</p>
-                    <div className="flex items-center gap-4 text-xs text-slate-500">
+                    <p className="text-base text-slate-700 mb-2">{complaint.subject}</p>
+                    <div className="flex items-center gap-4 text-sm text-slate-500">
                       <span>{complaint.service}</span>
                       <span>•</span>
                       <span>{complaint.opened}</span>
@@ -237,19 +182,12 @@ const EnhancedComplaintsWidget = ({ complaints, onViewAll }) => {
                 </div>
 
                 {/* Quick Actions */}
-                <div className="flex gap-2 mt-3">
-                  <button
-                    onClick={(e) => handleQuickAction('assign', complaint.id, e)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
-                  >
-                    <User size={12} />
-                    Assign
-                  </button>
+                <div className="flex gap-2 mt-2">
                   <button
                     onClick={(e) => handleQuickAction('resolve', complaint.id, e)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-600 text-xs font-semibold text-white hover:bg-green-700 transition"
+                    className="flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-700 transition"
                   >
-                    <CheckCircle size={12} />
+                    <CheckCircle size={14} />
                     Resolve
                   </button>
                 </div>

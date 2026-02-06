@@ -6,6 +6,7 @@ import Complaints from './pages/bank/Complaints'
 import AnalyticsGrowth from './pages/bank/AnalyticsGrowth'
 import Applications from './pages/bank/Applications'
 import Services from './pages/bank/Services'
+import AddService from './pages/bank/AddService'
 import CategoryServicesView from './pages/bank/CategoryServicesView'
 import ServiceDetailPage from './pages/bank/ServiceDetailPage'
 import Unauthorized from './pages/Unauthorized'
@@ -53,6 +54,14 @@ function App() {
         element={
           <ProtectedRoute allowedRoles={['ADMIN', 'BANK']}>
             <Services />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/services/new"
+        element={
+          <ProtectedRoute allowedRoles={['ADMIN', 'BANK']}>
+            <AddService />
           </ProtectedRoute>
         }
       />

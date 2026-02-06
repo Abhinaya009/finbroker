@@ -21,7 +21,12 @@ const BankDashboard = () => {
   // Fetch dynamic KPIs with auto-refresh every 5 minutes
   const { kpis, loading, error, lastUpdated, refresh } = useDashboardKPIs(dateFilter, 300000);
   
-  const { adoption, highPerformers, services, complaints, insights } = bankDashboardData;
+  const { adoption, highPerformers, services, insights } = bankDashboardData;
+  const [complaints, setComplaints] = useState(bankDashboardData.complaints);
+
+  const handleResolveComplaint = (id) => {
+     navigate(`/complaints?id=${id}`);
+  };
 
   // Use logged-in bank name, fallback to HDFC if not available
   const bank = {
@@ -198,12 +203,13 @@ const BankDashboard = () => {
         <section>
           <SectionHeader
             title="Complaint management"
-            description="Quick actions on open complaints with SLA monitoring."
+            description="Direct bank response workflow. Admin is monitoring-only."
           />
           <div className="mt-4">
             <EnhancedComplaintsWidget 
               complaints={complaints} 
               onViewAll={() => navigate('/complaints')}
+              onResolve={handleResolveComplaint}
             />
           </div>
         </section>

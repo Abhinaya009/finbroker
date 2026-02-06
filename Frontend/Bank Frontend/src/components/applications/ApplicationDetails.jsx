@@ -66,14 +66,15 @@ const ApplicationDetails = ({ applicationId, onClose }) => {
       <div className="min-h-screen flex items-start justify-end">
         <div className="bg-white w-full max-w-3xl h-screen overflow-y-auto">
           {/* Header */}
-          <div className="sticky top-0 bg-white border-b border-slate-200 px-8 py-6 flex items-center justify-between">
+          <div className="sticky top-0 bg-gradient-to-r from-slate-900 to-slate-800 px-8 py-6 flex items-center justify-between shadow-lg z-10">
             <div>
-              <h2 className="text-2xl font-bold text-slate-900">Application Details</h2>
-              <p className="text-sm text-slate-600 mt-1">{application.id}</p>
+              <p className="text-xs text-slate-300 font-semibold uppercase tracking-wider">Application</p>
+              <h2 className="text-2xl font-bold text-white">{application.id}</h2>
+              <p className="text-sm text-slate-300 mt-1">{application.userName}</p>
             </div>
             <button
               onClick={onClose}
-              className="text-slate-400 hover:text-slate-600 transition-colors"
+              className="text-slate-300 hover:text-white transition-colors"
             >
               <X size={24} />
             </button>
@@ -83,7 +84,7 @@ const ApplicationDetails = ({ applicationId, onClose }) => {
           <div className="p-8 space-y-8">
             {/* Status Overview */}
             <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-6">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <p className="text-xs font-semibold text-blue-700 uppercase mb-1">Status</p>
                   <p className="text-lg font-bold text-blue-900">{formatStatus(application.status)}</p>

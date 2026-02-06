@@ -214,15 +214,6 @@ export default function CustomerInsights() {
           </div>
         </div>
 
-        {/* Export & Actions */}
-        <div className="flex justify-end gap-3">
-          <button className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 font-medium hover:bg-gray-50 transition">
-            Export Report
-          </button>
-          <button className="px-4 py-2 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 transition">
-            Create Campaign
-          </button>
-        </div>
       </div>
     </BankAppShell>
   );
