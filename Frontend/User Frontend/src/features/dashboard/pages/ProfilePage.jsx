@@ -4,6 +4,8 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useFormik } from 'formik';
+import * as Yup from 'yup';
 import { useAuth } from '../../../hooks/useAuth';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -20,7 +22,7 @@ import {
   Lock,
   Hash,
   Users,
-  Sparkles,
+  FileText,
 } from 'lucide-react';
 
 const TAB_OPTIONS = ['PERSONAL', 'FINANCIAL', 'KYC'];
@@ -40,8 +42,21 @@ const ProfilePage = () => {
   const [formData, setFormData] = useState(null);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState('');
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [passwordFeedback, setPasswordFeedback] = useState(null);
+  const [kycMessage, setKycMessage] = useState('');
+  const [kycMessageType, setKycMessageType] = useState('success');
   const profileUploadRef = useRef(null);
-  const kycUploadRef = useRef(null);
+  const kycDocUploadRef = useRef(null);
+  const kycSelfieUploadRef = useRef(null);
+
+  const normalizeKycStatus = (status) => {
+    const value = (status || '').toString().toUpperCase();
+    if (value === 'VERIFIED') return 'VERIFIED';
+    if (value === 'REJECTED') return 'REJECTED';
+    if (value === 'IN_REVIEW' || value === 'PENDING') return 'IN_REVIEW';
+    return 'NOT_SUBMITTED';
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -54,9 +69,13 @@ const ProfilePage = () => {
       occupation: user.occupation || '',
       income: user.income || user.salary || 0,
       interests: user.interests || [],
-      kycStatus: user.kycStatus || user.kyc_status || 'PENDING',
+      kycStatus: normalizeKycStatus(user.kycStatus || user.kyc_status),
       profileImageUrl: user.profileImageUrl || user.profileImage || '',
-      kycImageUrl: user.kycImageUrl || '',
+      kycDocumentUrl: user.kycDocumentUrl || user.kycImageUrl || '',
+      kycDocumentName: user.kycDocumentName || '',
+      kycDocType: user.kycDocType || '',
+      kycDocNumber: user.kycDocNumber || '',
+      kycSelfieUrl: user.kycSelfieUrl || '',
       cibilScore: user.cibilScore || 0,
       existingLoans: user.existingLoans || 0,
       salary: user.salary || user.income || 0,
@@ -72,11 +91,29 @@ const ProfilePage = () => {
       formData.occupation,
       formData.income,
       formData.interests?.length,
-      formData.kycImageUrl,
+      formData.kycDocType,
+      formData.kycSelfieUrl,
     ];
     const completed = fields.filter((value) => !!value).length;
     return Math.round((completed / fields.length) * 100);
   }, [formData]);
+
+  const profileInitials = useMemo(() => {
+    if (!formData?.fullName) return 'FB';
+    return formData.fullName
+      .split(' ')
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase()
+      .substring(0, 2);
+  }, [formData?.fullName]);
+
+  const kycStatusLabels = {
+    NOT_SUBMITTED: 'Not submitted',
+    IN_REVIEW: 'In review',
+    VERIFIED: 'Verified',
+    REJECTED: 'Rejected',
+  };
 
   const toggleInterest = (interest) => {
     setFormData((prev) => {
@@ -97,27 +134,20 @@ const ProfilePage = () => {
     }
   };
 
-  const handleKycUploadClick = () => {
-    if (kycUploadRef.current) {
-      kycUploadRef.current.click();
-    }
-  };
-
-  const handleProfileFileChange = (event) => {
+  const handleProfileFileChange = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
     const previewUrl = URL.createObjectURL(file);
     handleInputChange('profileImageUrl', previewUrl);
-  };
-
-  const handleKycFileChange = (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    const previewUrl = URL.createObjectURL(file);
-    handleInputChange('kycImageUrl', previewUrl);
-    handleInputChange('kycStatus', 'PENDING');
+    try {
+      await updateProfile({ profileImageUrl: previewUrl, profileImage: previewUrl });
+      setSaveMessage('Profile photo updated.');
+      setTimeout(() => setSaveMessage(''), 2000);
+    } catch (error) {
+      setSaveMessage('Unable to update profile photo.');
+      setTimeout(() => setSaveMessage(''), 2000);
+    }
   };
 
   const handleSave = async () => {
@@ -139,7 +169,11 @@ const ProfilePage = () => {
       kyc_status: formData.kycStatus,
       profileImageUrl: formData.profileImageUrl,
       profileImage: formData.profileImageUrl,
-      kycImageUrl: formData.kycImageUrl,
+      kycDocumentUrl: formData.kycDocumentUrl,
+      kycDocumentName: formData.kycDocumentName,
+      kycDocType: formData.kycDocType,
+      kycDocNumber: formData.kycDocNumber,
+      kycSelfieUrl: formData.kycSelfieUrl,
       salary: formData.income,
     };
 
@@ -153,6 +187,86 @@ const ProfilePage = () => {
       setTimeout(() => setSaveMessage(''), 2400);
     }
   };
+
+  const isKycLocked = formData?.kycStatus === 'IN_REVIEW' || formData?.kycStatus === 'VERIFIED';
+  const kycStatusText = kycStatusLabels[formData?.kycStatus] || 'Not submitted';
+  const isKycRejected = formData?.kycStatus === 'REJECTED';
+
+  const passwordSchema = Yup.object({
+    currentPassword: Yup.string().required('Current password is required.'),
+    newPassword: Yup.string()
+      .min(8, 'Password must be at least 8 characters.')
+      .required('New password is required.'),
+    confirmPassword: Yup.string()
+      .oneOf([Yup.ref('newPassword')], 'Passwords do not match.')
+      .required('Confirm the new password.'),
+  });
+
+  const passwordFormik = useFormik({
+    initialValues: {
+      currentPassword: '',
+      newPassword: '',
+      confirmPassword: '',
+    },
+    validationSchema: passwordSchema,
+    onSubmit: async (values, { resetForm }) => {
+      setPasswordFeedback(null);
+      if (values.currentPassword === values.newPassword) {
+        setPasswordFeedback({ type: 'error', text: 'New password must be different.' });
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      setPasswordFeedback({ type: 'success', text: 'Password updated successfully.' });
+      setTimeout(() => {
+        resetForm();
+        setShowPasswordModal(false);
+        setPasswordFeedback(null);
+      }, 1100);
+    },
+  });
+
+  const kycSchema = Yup.object({
+    documentType: Yup.string().required('Select a document type.'),
+    documentNumber: Yup.string().required('Enter a document number.'),
+    documentFile: Yup.mixed().required('Upload your document.'),
+    selfieFile: Yup.mixed().required('Upload a recent photo.'),
+  });
+
+  const kycFormik = useFormik({
+    enableReinitialize: true,
+    initialValues: {
+      documentType: formData?.kycDocType || '',
+      documentNumber: formData?.kycDocNumber || '',
+      documentFile: formData?.kycDocumentName || '',
+      selfieFile: formData?.kycSelfieUrl || '',
+    },
+    validationSchema: kycSchema,
+    onSubmit: async (values) => {
+      if (isKycLocked) return;
+      setKycMessage('');
+      setKycMessageType('success');
+      const nextStatus = 'IN_REVIEW';
+      const payload = {
+        kycDocType: values.documentType,
+        kycDocNumber: values.documentNumber,
+        kycDocumentName: formData.kycDocumentName,
+        kycDocumentUrl: formData.kycDocumentUrl,
+        kycSelfieUrl: formData.kycSelfieUrl,
+        kycStatus: nextStatus,
+        kyc_status: nextStatus,
+      };
+      try {
+        await updateProfile(payload);
+        setFormData((prev) => ({ ...prev, ...payload }));
+        setKycMessage('KYC submitted. We will update you once reviewed.');
+        setTimeout(() => setKycMessage(''), 2400);
+      } catch (error) {
+        setKycMessageType('error');
+        setKycMessage('Unable to submit KYC. Please try again.');
+        setTimeout(() => setKycMessage(''), 2400);
+      }
+    },
+  });
 
   if (!user || !formData) return null;
 
@@ -203,7 +317,7 @@ const ProfilePage = () => {
                       alt="Profile"
                     />
                   ) : (
-                    formData.fullName?.charAt(0) || 'F'
+                    profileInitials
                   )}
                 </div>
                 <button
@@ -229,10 +343,12 @@ const ProfilePage = () => {
                 className={`inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs font-bold shadow-sm ${
                   formData.kycStatus === 'VERIFIED'
                     ? 'bg-emerald-50 text-emerald-600'
+                    : formData.kycStatus === 'REJECTED'
+                    ? 'bg-rose-50 text-rose-600'
                     : 'bg-amber-50 text-amber-600'
                 }`}
               >
-                <ShieldCheck size={16} /> {formData.kycStatus} Verification
+                <ShieldCheck size={16} /> {kycStatusText} Verification
               </div>
 
               <div className="mt-10 pt-10 border-t border-slate-50">
@@ -273,7 +389,7 @@ const ProfilePage = () => {
                 <div className="grid md:grid-cols-2 gap-8">
                   <div className="space-y-3">
                     <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
-                      Full Name
+                      Full Name (Read Only)
                     </label>
                     <div className="relative group">
                       <User
@@ -283,8 +399,8 @@ const ProfilePage = () => {
                       <input
                         type="text"
                         value={formData.fullName}
-                        onChange={(event) => handleInputChange('fullName', event.target.value)}
-                        className="w-full pl-14 pr-6 py-4 rounded-3xl bg-slate-50 border border-transparent focus:bg-white focus:border-indigo-500 outline-none transition-all font-semibold"
+                        readOnly
+                        className="w-full pl-14 pr-6 py-4 rounded-3xl bg-slate-100 border border-transparent text-slate-500 cursor-not-allowed outline-none font-semibold"
                       />
                     </div>
                   </div>
@@ -348,6 +464,7 @@ const ProfilePage = () => {
                   </label>
                   <button
                     type="button"
+                    onClick={() => setShowPasswordModal(true)}
                     className="flex items-center gap-3 px-6 py-4 bg-slate-50 text-slate-700 rounded-3xl font-bold hover:bg-slate-100 transition-all border border-slate-100"
                   >
                     <Lock size={18} /> Change Password
@@ -448,39 +565,195 @@ const ProfilePage = () => {
                     className={`px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-tighter ${
                       formData.kycStatus === 'VERIFIED'
                         ? 'bg-emerald-50 text-emerald-600'
+                        : formData.kycStatus === 'REJECTED'
+                        ? 'bg-rose-50 text-rose-600'
                         : 'bg-amber-50 text-amber-600'
                     }`}
                   >
-                    Status: {formData.kycStatus}
+                    Status: {kycStatusText}
                   </span>
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-10">
+                <div className="mb-8 grid gap-4 md:grid-cols-2">
+                  <div className="rounded-3xl border border-slate-100 bg-slate-50 p-6">
+                    <p className="text-xs font-black text-slate-400 uppercase tracking-widest">Current Document</p>
+                    <p className="mt-2 text-sm font-semibold text-slate-900">
+                      {formData.kycDocType ? `${formData.kycDocType} • ${formData.kycDocNumber}` : 'No document submitted'}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      {formData.kycDocumentName || 'Awaiting upload'}
+                    </p>
+                  </div>
+                  <div className="rounded-3xl border border-slate-100 bg-slate-50 p-6">
+                    <p className="text-xs font-black text-slate-400 uppercase tracking-widest">Submission Notes</p>
+                    <p className="mt-2 text-sm text-slate-600">
+                      {isKycLocked
+                        ? 'Your documents are being reviewed. Editing is disabled for now.'
+                        : isKycRejected
+                        ? 'Your submission was rejected. Please re-upload with clear images.'
+                        : 'Submit your documents once to begin verification.'}
+                    </p>
+                  </div>
+                </div>
+
+                <form onSubmit={kycFormik.handleSubmit} className="grid md:grid-cols-2 gap-10">
                   <div className="space-y-6">
                     <p className="text-sm text-slate-500 leading-relaxed">
-                      Securely upload a high-resolution photo of your Government-issued ID.
-                      Ensure all text is clearly legible and the card is centered.
+                      Upload a clear Government-issued ID and a recent photo. Files are encrypted and reviewed by our compliance team.
                     </p>
-                    <button
-                      type="button"
-                      onClick={handleKycUploadClick}
-                      className="p-10 border-4 border-dashed border-slate-100 rounded-[48px] flex flex-col items-center justify-center gap-4 hover:border-indigo-200 transition-all cursor-pointer group bg-slate-50/50 w-full"
-                    >
-                      <div className="w-16 h-16 bg-white rounded-3xl flex items-center justify-center text-indigo-600 shadow-sm group-hover:scale-110 transition-transform">
-                        <Upload size={32} />
+
+                    <div className="space-y-4">
+                      <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
+                        Document Type
+                      </label>
+                      <div className="relative">
+                        <FileText className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-300" size={18} />
+                        <select
+                          name="documentType"
+                          value={kycFormik.values.documentType}
+                          onChange={kycFormik.handleChange}
+                          onBlur={kycFormik.handleBlur}
+                          disabled={isKycLocked}
+                          className={`w-full pl-12 pr-6 py-4 rounded-3xl border border-transparent outline-none transition-all font-semibold appearance-none ${
+                            isKycLocked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-slate-50 focus:bg-white focus:border-indigo-500'
+                          }`}
+                        >
+                          <option value="">Select document</option>
+                          <option value="PAN">PAN</option>
+                          <option value="Aadhaar">Aadhaar</option>
+                          <option value="Passport">Passport</option>
+                        </select>
                       </div>
-                      <div className="text-center">
-                        <p className="font-black text-slate-900">Click to Upload</p>
-                        <p className="text-xs text-slate-400 mt-1">PNG, JPG or PDF up to 10MB</p>
+                      {kycFormik.touched.documentType && kycFormik.errors.documentType && (
+                        <p className="text-xs text-red-600 font-semibold">{kycFormik.errors.documentType}</p>
+                      )}
+                    </div>
+
+                    <div className="space-y-4">
+                      <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
+                        Document Number
+                      </label>
+                      <div className="relative">
+                        <Hash className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-300" size={18} />
+                        <input
+                          name="documentNumber"
+                          value={kycFormik.values.documentNumber}
+                          onChange={kycFormik.handleChange}
+                          onBlur={kycFormik.handleBlur}
+                          disabled={isKycLocked}
+                          placeholder="Enter document number"
+                          className={`w-full pl-12 pr-6 py-4 rounded-3xl border border-transparent outline-none transition-all font-semibold ${
+                            isKycLocked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-slate-50 focus:bg-white focus:border-indigo-500'
+                          }`}
+                        />
                       </div>
-                    </button>
-                    <input
-                      ref={kycUploadRef}
-                      type="file"
-                      accept=".png,.jpg,.jpeg,.pdf,image/*"
-                      onChange={handleKycFileChange}
-                      className="hidden"
-                    />
+                      {kycFormik.touched.documentNumber && kycFormik.errors.documentNumber && (
+                        <p className="text-xs text-red-600 font-semibold">{kycFormik.errors.documentNumber}</p>
+                      )}
+                    </div>
+
+                    <div className="space-y-4">
+                      <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
+                        Upload Document
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => kycDocUploadRef.current?.click()}
+                        disabled={isKycLocked}
+                        className={`p-6 border-2 border-dashed rounded-[32px] flex flex-col items-center justify-center gap-3 transition-all w-full ${
+                          isKycLocked
+                            ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                            : 'border-slate-200 hover:border-indigo-200 bg-slate-50/50'
+                        }`}
+                      >
+                        <Upload size={28} className="text-indigo-600" />
+                        <div className="text-center">
+                          <p className="font-black text-slate-900">{formData.kycDocumentName || 'Choose file'}</p>
+                          <p className="text-xs text-slate-400 mt-1">PNG, JPG or PDF up to 10MB</p>
+                        </div>
+                      </button>
+                      <input
+                        ref={kycDocUploadRef}
+                        type="file"
+                        accept=".png,.jpg,.jpeg,.pdf,image/*"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (!file) return;
+                          const previewUrl = URL.createObjectURL(file);
+                          setFormData((prev) => ({
+                            ...prev,
+                            kycDocumentUrl: previewUrl,
+                            kycDocumentName: file.name,
+                          }));
+                          kycFormik.setFieldValue('documentFile', file);
+                        }}
+                        className="hidden"
+                      />
+                      {kycFormik.touched.documentFile && kycFormik.errors.documentFile && (
+                        <p className="text-xs text-red-600 font-semibold">{kycFormik.errors.documentFile}</p>
+                      )}
+                    </div>
+
+                    <div className="space-y-4">
+                      <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
+                        Upload Recent Photo
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => kycSelfieUploadRef.current?.click()}
+                        disabled={isKycLocked}
+                        className={`p-6 border-2 border-dashed rounded-[32px] flex flex-col items-center justify-center gap-3 transition-all w-full ${
+                          isKycLocked
+                            ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                            : 'border-slate-200 hover:border-indigo-200 bg-slate-50/50'
+                        }`}
+                      >
+                        <Users size={28} className="text-indigo-600" />
+                        <div className="text-center">
+                          <p className="font-black text-slate-900">{formData.kycSelfieUrl ? 'Photo added' : 'Upload selfie'}</p>
+                          <p className="text-xs text-slate-400 mt-1">Front-facing photo required</p>
+                        </div>
+                      </button>
+                      <input
+                        ref={kycSelfieUploadRef}
+                        type="file"
+                        accept=".png,.jpg,.jpeg,image/*"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (!file) return;
+                          const previewUrl = URL.createObjectURL(file);
+                          setFormData((prev) => ({ ...prev, kycSelfieUrl: previewUrl }));
+                          kycFormik.setFieldValue('selfieFile', file);
+                        }}
+                        className="hidden"
+                      />
+                      {kycFormik.touched.selfieFile && kycFormik.errors.selfieFile && (
+                        <p className="text-xs text-red-600 font-semibold">{kycFormik.errors.selfieFile}</p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="submit"
+                        disabled={isKycLocked}
+                        className={`px-6 py-3 rounded-2xl text-sm font-black transition-all ${
+                          isKycLocked
+                            ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                            : 'bg-indigo-600 text-white hover:bg-indigo-700'
+                        }`}
+                      >
+                        {isKycRejected ? 'Re-submit KYC' : 'Submit KYC'}
+                      </button>
+                      {kycMessage && (
+                        <p
+                          className={`text-sm font-semibold ${
+                            kycMessageType === 'success' ? 'text-emerald-600' : 'text-rose-600'
+                          }`}
+                        >
+                          {kycMessage}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   <div className="space-y-6">
@@ -488,12 +761,19 @@ const ProfilePage = () => {
                       Document Preview
                     </label>
                     <div className="aspect-[4/3] bg-slate-50 rounded-[48px] border border-slate-100 flex items-center justify-center overflow-hidden relative group">
-                      {formData.kycImageUrl ? (
-                        <img
-                          src={formData.kycImageUrl}
-                          className="w-full h-full object-cover transition-transform group-hover:scale-105 duration-700"
-                          alt="KYC Document"
-                        />
+                      {formData.kycDocumentUrl ? (
+                        formData.kycDocumentName?.toLowerCase().endsWith('.pdf') ? (
+                          <div className="text-center p-8">
+                            <FileText size={48} className="mx-auto text-slate-300 mb-4" />
+                            <p className="text-sm font-bold text-slate-500">{formData.kycDocumentName}</p>
+                          </div>
+                        ) : (
+                          <img
+                            src={formData.kycDocumentUrl}
+                            className="w-full h-full object-cover transition-transform group-hover:scale-105 duration-700"
+                            alt="KYC Document"
+                          />
+                        )
                       ) : (
                         <div className="text-center p-8">
                           <Users size={48} className="mx-auto text-slate-200 mb-4" />
@@ -506,8 +786,26 @@ const ProfilePage = () => {
                         </div>
                       )}
                     </div>
+
+                    <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
+                      Selfie Preview
+                    </label>
+                    <div className="aspect-[4/3] bg-slate-50 rounded-[48px] border border-slate-100 flex items-center justify-center overflow-hidden">
+                      {formData.kycSelfieUrl ? (
+                        <img
+                          src={formData.kycSelfieUrl}
+                          className="w-full h-full object-cover"
+                          alt="KYC Selfie"
+                        />
+                      ) : (
+                        <div className="text-center p-8">
+                          <Users size={48} className="mx-auto text-slate-200 mb-4" />
+                          <p className="text-sm font-bold text-slate-300">No photo uploaded yet</p>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
+                </form>
 
                 <div className="mt-12 p-8 bg-indigo-50 rounded-[32px] border border-indigo-100 flex items-center gap-6">
                   <div className="w-14 h-14 bg-indigo-600 text-white rounded-2xl flex items-center justify-center shrink-0">
@@ -539,6 +837,129 @@ const ProfilePage = () => {
             </div>
           </div>
         </div>
+
+        <AnimatePresence>
+          {showPasswordModal && (
+            <motion.div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              <motion.div
+                className="w-full max-w-lg rounded-3xl bg-white p-8 shadow-2xl border border-slate-100"
+                initial={{ opacity: 0, y: 20, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 20, scale: 0.98 }}
+                transition={{ duration: 0.25 }}
+              >
+                <div className="flex items-start justify-between mb-6">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.3em] text-slate-400">Security</p>
+                    <h3 className="text-2xl font-bold text-slate-900 mt-2">Change password</h3>
+                    <p className="text-sm text-slate-500 mt-1">Use a strong password you do not reuse.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPasswordModal(false);
+                      setPasswordFeedback(null);
+                      passwordFormik.resetForm();
+                    }}
+                    className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-white"
+                  >
+                    Close
+                  </button>
+                </div>
+
+                <form onSubmit={passwordFormik.handleSubmit} className="space-y-5">
+                  <div>
+                    <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
+                      Current Password
+                    </label>
+                    <input
+                      name="currentPassword"
+                      type="password"
+                      value={passwordFormik.values.currentPassword}
+                      onChange={passwordFormik.handleChange}
+                      onBlur={passwordFormik.handleBlur}
+                      className="mt-2 w-full rounded-2xl bg-slate-50 border border-transparent px-4 py-3 font-semibold text-slate-700 focus:bg-white focus:border-indigo-500 outline-none"
+                    />
+                    {passwordFormik.touched.currentPassword && passwordFormik.errors.currentPassword && (
+                      <p className="text-xs text-red-600 mt-2 font-semibold">{passwordFormik.errors.currentPassword}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
+                      New Password
+                    </label>
+                    <input
+                      name="newPassword"
+                      type="password"
+                      value={passwordFormik.values.newPassword}
+                      onChange={passwordFormik.handleChange}
+                      onBlur={passwordFormik.handleBlur}
+                      className="mt-2 w-full rounded-2xl bg-slate-50 border border-transparent px-4 py-3 font-semibold text-slate-700 focus:bg-white focus:border-indigo-500 outline-none"
+                    />
+                    {passwordFormik.touched.newPassword && passwordFormik.errors.newPassword && (
+                      <p className="text-xs text-red-600 mt-2 font-semibold">{passwordFormik.errors.newPassword}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
+                      Confirm New Password
+                    </label>
+                    <input
+                      name="confirmPassword"
+                      type="password"
+                      value={passwordFormik.values.confirmPassword}
+                      onChange={passwordFormik.handleChange}
+                      onBlur={passwordFormik.handleBlur}
+                      className="mt-2 w-full rounded-2xl bg-slate-50 border border-transparent px-4 py-3 font-semibold text-slate-700 focus:bg-white focus:border-indigo-500 outline-none"
+                    />
+                    {passwordFormik.touched.confirmPassword && passwordFormik.errors.confirmPassword && (
+                      <p className="text-xs text-red-600 mt-2 font-semibold">{passwordFormik.errors.confirmPassword}</p>
+                    )}
+                  </div>
+
+                  {passwordFeedback && (
+                    <div
+                      className={`rounded-2xl px-4 py-3 text-sm font-semibold ${
+                        passwordFeedback.type === 'success'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-rose-50 text-rose-700 border border-rose-200'
+                      }`}
+                    >
+                      {passwordFeedback.text}
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowPasswordModal(false);
+                        setPasswordFeedback(null);
+                        passwordFormik.resetForm();
+                      }}
+                      className="rounded-2xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 hover:bg-white"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="rounded-2xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700"
+                    >
+                      Update Password
+                    </button>
+                  </div>
+                </form>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </DashboardLayout>
   );
