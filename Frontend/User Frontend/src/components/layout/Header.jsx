@@ -14,8 +14,19 @@ const Header = ({ toggleSidebar }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const displayName = user?.fullName || user?.name || 'User';
+  const profileImage = user?.profileImageUrl || user?.profileImage || '';
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
+
+  const getInitials = (name) => {
+    if (!name) return 'FB';
+    return name
+      .split(' ')
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase()
+      .substring(0, 2);
+  };
   
   const userMenuRef = useRef(null);
   const notificationRef = useRef(null);
@@ -256,11 +267,17 @@ const Header = ({ toggleSidebar }) => {
                   : 'hover:bg-slate-100'
               }`}
             >
-              <img
-                src={user?.profileImage || `https://api.dicebear.com/7.x/avataaars/svg?seed=${displayName}`}
-                alt="Profile"
-                className="w-8 h-8 rounded-full ring-2 ring-white"
-              />
+              {profileImage ? (
+                <img
+                  src={profileImage}
+                  alt="Profile"
+                  className="w-8 h-8 rounded-full ring-2 ring-white object-cover"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center ring-2 ring-white">
+                  {getInitials(displayName)}
+                </div>
+              )}
               <span className="text-sm font-semibold text-slate-900 hidden sm:block">
                 {displayName}
               </span>
@@ -289,11 +306,17 @@ const Header = ({ toggleSidebar }) => {
                   {/* User Info Header */}
                   <div className="p-5 border-b border-slate-100 bg-gradient-to-br from-indigo-50 to-purple-50">
                     <div className="flex items-center gap-3">
-                      <img
-                        src={user?.profileImage || `https://api.dicebear.com/7.x/avataaars/svg?seed=${displayName}`}
-                        alt="Profile"
-                        className="w-12 h-12 rounded-full ring-2 ring-white shadow-md"
-                      />
+                        {profileImage ? (
+                          <img
+                            src={profileImage}
+                            alt="Profile"
+                            className="w-12 h-12 rounded-full ring-2 ring-white shadow-md object-cover"
+                          />
+                        ) : (
+                          <div className="w-12 h-12 rounded-full bg-indigo-600 text-white text-base font-bold flex items-center justify-center ring-2 ring-white shadow-md">
+                            {getInitials(displayName)}
+                          </div>
+                        )}
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-bold text-slate-900 truncate">{displayName}</p>
                         <p className="text-xs text-slate-500 truncate">{user?.email}</p>
