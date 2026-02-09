@@ -1,7 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import BankDashboard from './pages/bank/BankDashboard'
 import Customers from './pages/bank/Customers'
-import CustomerInsights from './pages/bank/CustomerInsights'
 import Complaints from './pages/bank/Complaints'
 import AnalyticsGrowth from './pages/bank/AnalyticsGrowth'
 import Applications from './pages/bank/Applications'
@@ -9,6 +8,7 @@ import Services from './pages/bank/Services'
 import AddService from './pages/bank/AddService'
 import CategoryServicesView from './pages/bank/CategoryServicesView'
 import ServiceDetailPage from './pages/bank/ServiceDetailPage'
+import BankSettings from './pages/bank/BankSettings'
 import Unauthorized from './pages/Unauthorized'
 import ProtectedRoute from './routes/ProtectedRoute'
 import AppWithSessionManagement from './components/common/AppWithSessionManagement'
@@ -90,10 +90,10 @@ function App() {
         }
       />
       <Route
-        path="/bank/customer-insights"
+        path="/settings"
         element={
           <ProtectedRoute allowedRoles={['ADMIN', 'BANK']}>
-            <CustomerInsights />
+            <BankSettings />
           </ProtectedRoute>
         }
       />

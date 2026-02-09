@@ -85,6 +85,19 @@ const AnalyticsGrowth = () => {
             Key Performance Indicators
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+             {/* Total Customers (Moved from Customer Insights) */}
+             <KPICard
+              title="Total Customers"
+              value={analyticsData?.kpis?.totalCustomers}
+              format="number"
+              trend={1.6} 
+              trendLabel="vs last period"
+              icon={Users}
+              iconBgColor="bg-purple-100"
+              iconColor="text-purple-600"
+              description="Active customer base"
+            />
+
             {/* Total Leads Generated */}
             <KPICard
               title="Total Leads Generated"
