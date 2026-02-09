@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="BankService/BankService.csproj" />
+  <Project Path="ServiceCatalog/ServiceCatalog.csproj" />
+  <Project Path="UserService/UserService.csproj" />
+</Solution>

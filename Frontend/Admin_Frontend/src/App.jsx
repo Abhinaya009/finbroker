@@ -3,6 +3,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import OnboardedBanks from './pages/OnboardedBanks';
 import PlatformProducts from './pages/PlatformProducts';
 import Management from './pages/Management';
+import Applications from './pages/Applications';
 import ComplaintDesk from './pages/ComplaintDesk';
 import Login from './pages/Login';
 import Profile from './pages/Profile';
@@ -30,6 +31,7 @@ function App() {
                     <Route path="/onboarded-banks" element={<OnboardedBanks />} />
                     <Route path="/platform-products" element={<PlatformProducts />} />
                     <Route path="/management" element={<Management />} />
+                    <Route path="/applications" element={<Applications />} />
                     <Route path="/complaint-desk" element={<ComplaintDesk />} />
                     <Route path="/profile" element={<Profile />} />
                     <Route path="/" element={<Navigate to="/dashboard" replace />} />

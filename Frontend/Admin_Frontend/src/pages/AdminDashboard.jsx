@@ -71,7 +71,7 @@ const AdminDashboard = () => {
       {/* Quick Navigation to Management Sections */}
       <section>
         <h2 className="text-lg font-black text-slate-900 mb-6">Management Sections</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Onboarded Banks */}
           <button
             onClick={() => navigate('/onboarded-banks')}
@@ -99,6 +99,23 @@ const AdminDashboard = () => {
               <div className="flex-1">
                 <h3 className="text-lg font-black text-slate-900 mb-2">Platform Products</h3>
                 <p className="text-sm text-slate-600 mb-4">Manage all product categories</p>
+                <div className="flex items-center gap-2 text-indigo-600 font-semibold text-sm">
+                  Explore <ChevronRight size={16} />
+                </div>
+              </div>
+            </div>
+          </button>
+
+          {/* Applications */}
+          <button
+            onClick={() => navigate('/applications')}
+            className="bg-white rounded-[24px] p-6 border border-slate-200 hover:border-indigo-400 transition-all hover:shadow-lg text-left"
+          >
+            <div className="flex items-start gap-4">
+              <span className="text-4xl">📋</span>
+              <div className="flex-1">
+                <h3 className="text-lg font-black text-slate-900 mb-2">Applications</h3>
+                <p className="text-sm text-slate-600 mb-4">Review bank & KYC applications</p>
                 <div className="flex items-center gap-2 text-indigo-600 font-semibold text-sm">
                   Explore <ChevronRight size={16} />
                 </div>
