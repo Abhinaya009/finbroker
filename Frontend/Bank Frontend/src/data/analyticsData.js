@@ -57,6 +57,7 @@ export const getAnalyticsDataByRange = (timeRange) => {
   const kpisByRange = {
     '7d': {
       totalLeads: 986,
+      totalCustomers: 45230,
       conversionRate: 16.2,
       totalRevenue: 425000,
       leadsThisMonth: 986,
@@ -65,6 +66,7 @@ export const getAnalyticsDataByRange = (timeRange) => {
     },
     '30d': {
       totalLeads: 2360,
+      totalCustomers: 45450,
       conversionRate: 17.8,
       totalRevenue: 980000,
       leadsThisMonth: 2360,
@@ -73,6 +75,7 @@ export const getAnalyticsDataByRange = (timeRange) => {
     },
     '90d': {
       totalLeads: 2820,
+      totalCustomers: 45890,
       conversionRate: 18.1,
       totalRevenue: 1250000,
       leadsThisMonth: 2820,
@@ -81,6 +84,7 @@ export const getAnalyticsDataByRange = (timeRange) => {
     },
     '6m': {
       totalLeads: 6380,
+      totalCustomers: 46120,
       conversionRate: 18.3,
       totalRevenue: 1890000,
       leadsThisMonth: 6380,
@@ -89,6 +93,7 @@ export const getAnalyticsDataByRange = (timeRange) => {
     },
     '12m': {
       totalLeads: 12450,
+      totalCustomers: 46800,
       conversionRate: 18.5,
       totalRevenue: 2850000,
       leadsThisMonth: 12450,
@@ -97,6 +102,7 @@ export const getAnalyticsDataByRange = (timeRange) => {
     },
     'ytd': {
       totalLeads: 1770,
+      totalCustomers: 47100,
       conversionRate: 16.8,
       totalRevenue: 620000,
       leadsThisMonth: 1770,

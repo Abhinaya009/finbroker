@@ -13,7 +13,6 @@ import {
 const NAV_ITEMS = [
   { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
   { label: 'Manage Services', to: '/services', icon: CreditCard },
-  { label: 'Customer Insights', to: '/bank/customer-insights', icon: Users },
   { label: 'Applications', to: '/applications', icon: BarChart3 },
   { label: 'Complaints', to: '/complaints', icon: MessageSquare },
   { label: 'Analytics', to: '/analytics/growth', icon: Settings },
@@ -55,13 +54,6 @@ const BankSidebar = () => {
       </nav>
 
       <div className="px-6 pb-8">
-        <div className="rounded-2xl bg-white/5 p-4 border border-white/10">
-          <p className="text-sm font-semibold">Compliance status</p>
-          <p className="text-xs text-slate-400 mt-2">All regulatory checks completed.</p>
-          <button className="mt-4 w-full rounded-xl bg-white text-slate-900 py-2 text-xs font-bold">
-            View Reports
-          </button>
-        </div>
       </div>
     </aside>
   );

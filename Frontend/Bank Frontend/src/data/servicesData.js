@@ -334,6 +334,38 @@ export const mockServices = [
       minCreditScore: 0,
     },
   },
+  {
+    id: 'SRV-015',
+    serviceName: 'Bluechip Equity Fund',
+    category: 'INVESTMENT',
+    interestRate: 15.5,
+    tenure: '3-5 years',
+    adoptionUsers: 5600,
+    totalCapacity: 10000,
+    approvalRate: 95,
+    complaintsCount: 5,
+    status: 'LIVE',
+    createdAt: '2026-01-10T09:00:00Z',
+    lastUpdated: '2026-02-05T11:20:00Z',
+    performance: {
+      monthlyApplications: 300,
+      averageTicketSize: 50000,
+      disbursementTime: 'Immediate',
+      defaultRate: 0.1,
+      customerSatisfaction: 4.8,
+    },
+    features: [
+      'High growth potential',
+      'Diversified portfolio',
+      'Professional management',
+    ],
+    eligibility: {
+      minAge: 18,
+      maxAge: 65,
+      minIncome: 25000,
+      minCreditScore: 0,
+    },
+  },
 ];
 
 // Service categories configuration
@@ -352,6 +384,11 @@ export const SERVICE_CATEGORIES = {
     label: 'Savings',
     color: 'bg-green-100 text-green-700 border-green-200',
     icon: '🏦',
+  },
+  INVESTMENT: {
+    label: 'Investment',
+    color: 'bg-amber-100 text-amber-700 border-amber-200',
+    icon: '📈',
   },
 };
 

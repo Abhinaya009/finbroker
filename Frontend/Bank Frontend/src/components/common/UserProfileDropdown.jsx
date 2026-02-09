@@ -97,26 +97,7 @@ const UserProfileDropdown = () => {
 
             {/* Menu Items */}
             <div className="py-2">
-              {/* Profile */}
-              <button
-                onClick={() => {
-                  setIsOpen(false);
-                  navigate('/profile');
-                }}
-                className="w-full px-4 py-2 text-left hover:bg-gray-50 flex items-center gap-3 text-gray-700"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                  />
-                </svg>
-                <span className="font-medium">Profile Settings</span>
-              </button>
-
-              {/* Account Settings */}
+              {/* Settings */}
               <button
                 onClick={() => {
                   setIsOpen(false);
@@ -138,26 +119,7 @@ const UserProfileDropdown = () => {
                     d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
                   />
                 </svg>
-                <span className="font-medium">Account Settings</span>
-              </button>
-
-              {/* Security */}
-              <button
-                onClick={() => {
-                  setIsOpen(false);
-                  navigate('/security');
-                }}
-                className="w-full px-4 py-2 text-left hover:bg-gray-50 flex items-center gap-3 text-gray-700"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                  />
-                </svg>
-                <span className="font-medium">Security Settings</span>
+                <span className="font-medium">Settings</span>
               </button>
             </div>
 

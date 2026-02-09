@@ -51,8 +51,6 @@ const ApplicationDetails = ({ applicationId, onClose }) => {
       updateApplicationStatus(applicationId, 'approved', actionNotes);
     } else if (actionType === 'reject') {
       updateApplicationStatus(applicationId, 'rejected', actionNotes);
-    } else if (actionType === 'request_info') {
-      requestMoreInfo(applicationId, actionNotes);
     }
 
     setIsActionModalOpen(false);
@@ -66,14 +64,15 @@ const ApplicationDetails = ({ applicationId, onClose }) => {
       <div className="min-h-screen flex items-start justify-end">
         <div className="bg-white w-full max-w-3xl h-screen overflow-y-auto">
           {/* Header */}
-          <div className="sticky top-0 bg-white border-b border-slate-200 px-8 py-6 flex items-center justify-between">
+          <div className="sticky top-0 bg-gradient-to-r from-slate-900 to-slate-800 px-8 py-6 flex items-center justify-between shadow-lg z-10">
             <div>
-              <h2 className="text-2xl font-bold text-slate-900">Application Details</h2>
-              <p className="text-sm text-slate-600 mt-1">{application.id}</p>
+              <p className="text-xs text-slate-300 font-semibold uppercase tracking-wider">Application</p>
+              <h2 className="text-2xl font-bold text-white">{application.id}</h2>
+              <p className="text-sm text-slate-300 mt-1">{application.userName}</p>
             </div>
             <button
               onClick={onClose}
-              className="text-slate-400 hover:text-slate-600 transition-colors"
+              className="text-slate-300 hover:text-white transition-colors"
             >
               <X size={24} />
             </button>
@@ -83,7 +82,7 @@ const ApplicationDetails = ({ applicationId, onClose }) => {
           <div className="p-8 space-y-8">
             {/* Status Overview */}
             <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-6">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <p className="text-xs font-semibold text-blue-700 uppercase mb-1">Status</p>
                   <p className="text-lg font-bold text-blue-900">{formatStatus(application.status)}</p>
@@ -125,6 +124,10 @@ const ApplicationDetails = ({ applicationId, onClose }) => {
                   <p className="text-slate-900 font-medium">{application.userPhone}</p>
                 </div>
                 <div>
+                    <p className="text-xs font-semibold text-slate-600 uppercase mb-1">PAN Card Number</p>
+                    <p className="text-slate-900 font-medium">{application.userInfo.panCardNumber || 'ABCDE1234F'}</p>
+                </div>
+                <div>
                   <p className="text-xs font-semibold text-slate-600 uppercase mb-1">Date of Birth</p>
                   <p className="text-slate-900 font-medium">{application.userInfo.dateOfBirth}</p>
                 </div>
@@ -145,44 +148,6 @@ const ApplicationDetails = ({ applicationId, onClose }) => {
               </div>
             </div>
 
-            {/* Documents */}
-            <div className="border border-slate-200 rounded-2xl p-6">
-              <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                <FileText size={20} />
-                Uploaded Documents
-              </h3>
-              <div className="space-y-3">
-                {application.documents.map((doc) => (
-                  <div key={doc.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-lg border border-slate-200">
-                    <div className="flex items-center gap-3 flex-1">
-                      <FileText size={20} className="text-slate-400" />
-                      <div className="flex-1">
-                        <p className="font-medium text-slate-900">{doc.name}</p>
-                        <p className="text-xs text-slate-500">{doc.uploadedDate}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`px-2.5 py-1 rounded text-xs font-medium ${
-                          doc.status === 'verified'
-                            ? 'bg-green-100 text-green-700'
-                            : doc.status === 'rejected'
-                            ? 'bg-red-100 text-red-700'
-                            : 'bg-yellow-100 text-yellow-700'
-                        }`}
-                      >
-                        {doc.status.charAt(0).toUpperCase() + doc.status.slice(1)}
-                      </span>
-                      <button className="px-3 py-1 text-slate-700 hover:text-slate-900 flex items-center gap-1 text-sm font-medium">
-                        <Download size={16} />
-                        Download
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
             {/* Admin Notes */}
             {application.adminNotes && (
               <div className="bg-purple-50 border border-purple-200 rounded-2xl p-6">
@@ -191,32 +156,7 @@ const ApplicationDetails = ({ applicationId, onClose }) => {
               </div>
             )}
 
-            {/* Audit Trail */}
-            <div className="border border-slate-200 rounded-2xl p-6">
-              <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                <Clock size={20} />
-                Audit Trail
-              </h3>
-              <div className="space-y-4">
-                {application.auditTrail.map((entry, index) => (
-                  <div key={index} className="flex gap-4">
-                    <div className="w-2 h-2 bg-indigo-600 rounded-full mt-2 flex-shrink-0" />
-                    <div className="flex-1">
-                      <p className="font-medium text-slate-900">{entry.action}</p>
-                      <p className="text-xs text-slate-500 mt-1">{formatDate(entry.timestamp)}</p>
-                      <p className="text-xs text-slate-600 mt-1">
-                        <span className="font-medium">By:</span> {entry.actor}
-                      </p>
-                      {entry.notes && (
-                        <p className="text-sm text-slate-700 mt-2 bg-slate-50 p-2 rounded">
-                          {entry.notes}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            {/* Audit Trail removed as per request */}
 
             {/* Action Buttons */}
             {canTakeAction && (
@@ -235,13 +175,6 @@ const ApplicationDetails = ({ applicationId, onClose }) => {
                   <X size={18} />
                   Reject Application
                 </button>
-                <button
-                  onClick={() => handleAction('request_info')}
-                  className="flex-1 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-colors flex items-center justify-center gap-2"
-                >
-                  <AlertCircle size={18} />
-                  Request Info
-                </button>
               </div>
             )}
           </div>
@@ -255,7 +188,6 @@ const ApplicationDetails = ({ applicationId, onClose }) => {
             <h3 className="text-xl font-bold text-slate-900 mb-4">
               {actionType === 'approve' && 'Approve Application'}
               {actionType === 'reject' && 'Reject Application'}
-              {actionType === 'request_info' && 'Request Additional Information'}
             </h3>
 
             <textarea
@@ -284,7 +216,6 @@ const ApplicationDetails = ({ applicationId, onClose }) => {
               >
                 {actionType === 'approve' && 'Approve'}
                 {actionType === 'reject' && 'Reject'}
-                {actionType === 'request_info' && 'Send Request'}
               </button>
             </div>
           </div>
