@@ -21,7 +21,9 @@ namespace ServiceCatalog.Controllers
             _bankServiceRepository = bankServiceRepository;
         }
 
-        // USER APPLY
+        // =========================
+        // USER APPLY FOR SERVICE
+        // =========================
         [HttpPost("apply/{bankServiceId}")]
         [Authorize(Roles = "User")]
         public async Task<IActionResult> Apply(int bankServiceId)
@@ -30,13 +32,20 @@ namespace ServiceCatalog.Controllers
                 User.FindFirst(ClaimTypes.NameIdentifier)!.Value
             );
 
+            var bankService = await _bankServiceRepository.GetByIdAsync(bankServiceId);
+            if (bankService == null)
+                return NotFound("Bank service not found");
+
             var application = new ServiceApplication
             {
                 UserId = userId,
                 UserFullName = User.FindFirst(ClaimTypes.Name)!.Value,
                 UserEmail = User.FindFirst(ClaimTypes.Email)!.Value,
                 UserPhoneNumber = User.FindFirst(ClaimTypes.MobilePhone)!.Value,
+
                 BankServiceId = bankServiceId,
+                BankId = bankService.BankId,
+
                 ServiceStatus = "Submitted",
                 AppliedAt = DateTime.UtcNow
             };
@@ -47,7 +56,9 @@ namespace ServiceCatalog.Controllers
             return Ok("Application submitted");
         }
 
-        // USER VIEW
+        // =========================
+        // USER VIEW THEIR APPLICATIONS
+        // =========================
         [HttpGet("my")]
         [Authorize(Roles = "User")]
         public async Task<IActionResult> GetMyApplications()
@@ -60,7 +71,9 @@ namespace ServiceCatalog.Controllers
             return Ok(apps);
         }
 
-        // BANK VIEW
+        // =========================
+        // BANK VIEW APPLICATIONS
+        // =========================
         [HttpGet("bank")]
         [Authorize(Roles = "Bank")]
         public async Task<IActionResult> GetBankApplications()
@@ -71,6 +84,39 @@ namespace ServiceCatalog.Controllers
 
             var apps = await _repository.GetByBankIdAsync(bankId);
             return Ok(apps);
+        }
+
+        // =========================
+        // BANK APPROVE / REJECT APPLICATION
+        // =========================
+        [HttpPut("{applicationId}/status")]
+        [Authorize(Roles = "Bank")]
+        public async Task<IActionResult> UpdateApplicationStatus(
+            int applicationId,
+            [FromBody] string status)
+        {
+            if (status != "Approved" && status != "Rejected")
+                return BadRequest("Status must be Approved or Rejected");
+
+            var bankId = int.Parse(
+                User.FindFirst(ClaimTypes.NameIdentifier)!.Value
+            );
+
+            var application = await _repository.GetByIdAsync(applicationId);
+            if (application == null)
+                return NotFound("Application not found");
+
+            // 🔐 Security check
+            if (application.BankId != bankId)
+                return Forbid("You are not allowed to update this application");
+
+            application.ServiceStatus = status;
+            application.ApprovedAt = DateTime.UtcNow;
+
+            _repository.Update(application);
+            await _repository.SaveChangesAsync();
+
+            return Ok($"Application {status.ToLower()} successfully");
         }
     }
 }

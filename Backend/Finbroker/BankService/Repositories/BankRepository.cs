@@ -34,7 +34,10 @@ namespace BankService.Repositories
         {
             _context.Banks.Update(bank);
         }
-
+        public async Task<List<Bank>> GetAllAsync()
+        {
+            return await _context.Banks.ToListAsync();
+        }
         public async Task<bool> SaveChangesAsync()
         {
             return await _context.SaveChangesAsync() > 0;

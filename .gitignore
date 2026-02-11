@@ -168,4 +168,4 @@ PublishProfiles/
 
 *.iso
 
- 
+ **/Migrations/

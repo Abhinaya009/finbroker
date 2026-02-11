@@ -8,7 +8,7 @@ namespace UserService.Controllers
 {
     [ApiController]
     [Route("api/financial")]
-    [Authorize]
+    [Authorize(Roles = "User")]
     public class FinancialController : ControllerBase
     {
         private readonly IFinancialProfileRepository _repository;

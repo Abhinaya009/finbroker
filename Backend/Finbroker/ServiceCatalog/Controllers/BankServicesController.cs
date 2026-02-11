@@ -27,7 +27,7 @@ namespace ServiceCatalog.Controllers
         }
 
         [HttpGet("{id}")]
-        [Authorize(Roles = "User,Bank")]
+        [Authorize(Roles = "User,Bank,Admin")]
         public async Task<IActionResult> GetById(int id)
         {
             var service = await _repository.GetByIdAsync(id);

@@ -7,8 +7,7 @@ namespace ServiceCatalog.Models
         [Key]
         public int BankServiceId { get; set; }
         public int BankId { get; set; } //reference from bank
-        [Required]
-        public string BankName { get; set; } = null!;
+        public string BankName { get; set; } = "";
         public int ServiceTypeId { get; set; } // reference
         public string Title { get; set; } = null!;
         public decimal InterestRate { get; set; }

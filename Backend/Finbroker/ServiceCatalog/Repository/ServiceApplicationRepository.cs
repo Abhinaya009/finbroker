@@ -38,7 +38,10 @@ namespace ServiceCatalog.Repositories
         {
             await _context.ServiceApplications.AddAsync(application);
         }
-
+        public void Update(ServiceApplication application)
+        {
+            _context.ServiceApplications.Update(application);
+        }
         public async Task SaveChangesAsync()
         {
             await _context.SaveChangesAsync();

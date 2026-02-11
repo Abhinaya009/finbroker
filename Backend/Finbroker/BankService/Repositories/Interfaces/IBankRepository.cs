@@ -9,7 +9,7 @@ namespace BankService.Repositories.Interfaces
 
         Task AddAsync(Bank bank);
         void Update(Bank bank);
-
+        Task<List<Bank>> GetAllAsync();
         Task<bool> SaveChangesAsync();
     }
 }

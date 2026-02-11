@@ -1,7 +1,11 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using ServiceCatalog.Data;
 using ServiceCatalog.Repositories;
 using ServiceCatalog.Repositories.Interfaces;
+using System.Security.Claims;
+using System.Text;
 
 namespace ServiceCatalog
 {
@@ -23,6 +27,32 @@ namespace ServiceCatalog
             builder.Services.AddScoped<IBankServiceRepository, BankServiceRepository>();
 
             builder.Services.AddScoped<IServiceApplicationRepository, ServiceApplicationRepository>();
+            builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"])
+            ),
+
+            NameClaimType = ClaimTypes.NameIdentifier,
+            RoleClaimType = ClaimTypes.Role,
+
+            ClockSkew = TimeSpan.Zero
+        };
+    });
+
+            builder.Services.AddAuthorization();
+
 
             var app = builder.Build();
 
@@ -31,7 +61,7 @@ namespace ServiceCatalog
             {
                 app.MapOpenApi();
             }
-
+            app.UseAuthentication();
             app.UseAuthorization();
 
 

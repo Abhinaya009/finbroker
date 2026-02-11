@@ -8,6 +8,7 @@ namespace ServiceCatalog.Repositories.Interfaces
         Task<List<ServiceApplication>> GetByUserIdAsync(int userId);
         Task<List<ServiceApplication>> GetByBankIdAsync(int bankId);
         Task AddAsync(ServiceApplication application);
+        void Update(ServiceApplication application);
         Task SaveChangesAsync();
     }
 }

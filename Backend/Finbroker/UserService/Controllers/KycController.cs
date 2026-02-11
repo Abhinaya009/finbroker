@@ -8,7 +8,6 @@ namespace UserService.Controllers
 {
     [ApiController]
     [Route("api/kyc")]
-    [Authorize] //  JWT required
     public class KycController : ControllerBase
     {
         private readonly IKycRepository _kycRepository;
@@ -18,12 +17,16 @@ namespace UserService.Controllers
             _kycRepository = kycRepository;
         }
 
-        // GET: api/kyc
-        // User checks KYC status
+        // =========================
+        // USER: GET KYC STATUS
+        // =========================
         [HttpGet]
+        [Authorize(Roles = "User")]
         public async Task<IActionResult> GetKycStatus()
         {
-            int userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier));
+            int userId = int.Parse(
+                User.FindFirstValue(ClaimTypes.NameIdentifier)
+            );
 
             var kyc = await _kycRepository.GetByUserIdAsync(userId);
             if (kyc == null)
@@ -32,12 +35,16 @@ namespace UserService.Controllers
             return Ok(kyc);
         }
 
-        // POST: api/kyc
-        // User submits KYC document
+        // =========================
+        // USER: SUBMIT KYC
+        // =========================
         [HttpPost]
+        [Authorize(Roles = "User")]
         public async Task<IActionResult> SubmitKyc(KycDocument document)
         {
-            int userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier));
+            int userId = int.Parse(
+                User.FindFirstValue(ClaimTypes.NameIdentifier)
+            );
 
             var existing = await _kycRepository.GetByUserIdAsync(userId);
             if (existing != null)
@@ -53,9 +60,11 @@ namespace UserService.Controllers
             return Ok("KYC submitted successfully");
         }
 
-        // PUT: api/kyc/{userId}
-        // Admin approves / rejects KYC (called later from AdminService)
+        // =========================
+        // ADMIN: APPROVE / REJECT KYC
+        // =========================
         [HttpPut("{userId}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> UpdateKycStatus(
             int userId,
             [FromBody] string status)

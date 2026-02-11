@@ -8,6 +8,8 @@ namespace UserService.Repositories.Interfaces
         Task<User?> GetByIdAsync(int id);
         Task AddUserAsync(User user);
         void UpdateUser(User user);
+        Task<List<User>> GetAllAsync();
+
         Task<bool> SaveChangesAsync();
     }
 }

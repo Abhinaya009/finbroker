@@ -33,6 +33,10 @@ namespace UserService.Repositories
         {
             _context.Users.Update(user);
         }
+        public async Task<List<User>> GetAllAsync()
+        {
+            return await _context.Users.ToListAsync();
+        }
         public async Task<bool> SaveChangesAsync()
         {
             return await _context.SaveChangesAsync() > 0;

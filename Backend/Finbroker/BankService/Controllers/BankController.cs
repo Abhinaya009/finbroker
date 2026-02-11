@@ -1,7 +1,8 @@
 ﻿using BankService.Models;
 using BankService.Repositories.Interfaces;
-using Microsoft.AspNetCore.Mvc;
 using BankService.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace BankService.Controllers
 {
@@ -73,6 +74,7 @@ namespace BankService.Controllers
         // =========================
         // ADMIN APPROVE BANK will be called from the admin endpoint
         // =========================
+        [Authorize(Roles = "Admin")]
         [HttpPut("approve/{id}")]
         public async Task<IActionResult> Approve(int id)
         {
@@ -91,6 +93,7 @@ namespace BankService.Controllers
         // =========================
         // ADMIN REJECT BANK
         // =========================
+        [Authorize(Roles = "Admin")]
         [HttpPut("reject/{id}")]
         public async Task<IActionResult> Reject(int id)
         {
@@ -106,6 +109,30 @@ namespace BankService.Controllers
 
             return Ok("Bank rejected.");
         }
+        // =========================
+        // ADMIN: GET ALL ONBOARDED BANKS
+        // =========================
+        [Authorize(Roles = "Admin")]
+        [HttpGet("onboarded")]
+        public async Task<IActionResult> GetOnboardedBanks()
+        {
+            // Using existing repository — no new repo method
+            var banks = await _bankRepository.GetAllAsync();
+
+            var onboardedBanks = banks
+                .Where(b => b.Status == "Approved" && b.IsActive)
+                .Select(b => new
+                {
+                    b.BankId,
+                    b.Name,
+                    b.LicenseNumber,
+                    b.ContactEmail,
+                    b.CreatedAt
+                });
+
+            return Ok(onboardedBanks);
+        }
+
 
     }
 }

@@ -5,7 +5,7 @@ using System.Security.Claims;
 using UserService.Models;
 using UserService.Repositories.Interfaces;
 using UserService.Services;
-//NOTE: UPDATE FEATURE NEEDS IMPROVEMENT OR CHANGES TO BE DONE LATER.
+
 namespace UserService.Controllers
 {
     [ApiController]
@@ -15,12 +15,17 @@ namespace UserService.Controllers
         private readonly IUserRepository _userRepository;
         private readonly JwtTokenService _jwtTokenService;
 
-        public AuthController(IUserRepository userRepository,JwtTokenService jwtTokenService)
+        public AuthController(
+            IUserRepository userRepository,
+            JwtTokenService jwtTokenService)
         {
             _userRepository = userRepository;
             _jwtTokenService = jwtTokenService;
         }
 
+        // =========================
+        // USER REGISTER (PUBLIC)
+        // =========================
         [HttpPost("register")]
         public async Task<IActionResult> Register(User user)
         {
@@ -44,7 +49,9 @@ namespace UserService.Controllers
             });
         }
 
-
+        // =========================
+        // USER LOGIN (PUBLIC)
+        // =========================
         [HttpPost("login")]
         public async Task<IActionResult> Login(LoginRequest request)
         {
@@ -52,7 +59,11 @@ namespace UserService.Controllers
             if (user == null)
                 return Unauthorized("Invalid credentials");
 
-            var isValid = BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash);
+            var isValid = BCrypt.Net.BCrypt.Verify(
+                request.Password,
+                user.PasswordHash
+            );
+
             if (!isValid)
                 return Unauthorized("Invalid credentials");
 
@@ -64,21 +75,23 @@ namespace UserService.Controllers
                 token
             });
         }
-        [Authorize]
+
+        // =========================
+        // USER UPDATE PROFILE
+        // =========================
+        [Authorize(Roles = "User")]
         [HttpPut("update-profile")]
         public async Task<IActionResult> UpdateProfile(User updatedUser)
         {
-            int userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier));
+            int userId = int.Parse(
+                User.FindFirstValue(ClaimTypes.NameIdentifier)
+            );
 
             var existingUser = await _userRepository.GetByIdAsync(userId);
             if (existingUser == null)
                 return NotFound("User not found");
 
-            //existingUser.FullName = updatedUser.FullName;
-            //existingUser.PhoneNumber = updatedUser.PhoneNumber;
-            //existingUser.Gender = updatedUser.Gender;
-
-            // ✅ repository update
+            // NOTE: Update logic to be refined later
             _userRepository.UpdateUser(updatedUser);
 
             var saved = await _userRepository.SaveChangesAsync();
@@ -88,7 +101,15 @@ namespace UserService.Controllers
             return Ok("Profile updated successfully");
         }
 
-
-
+        // =========================
+        // ADMIN: GET ALL USERS
+        // =========================
+        [Authorize(Roles = "Admin")]
+        [HttpGet("users")]
+        public async Task<IActionResult> GetAllUsers()
+        {
+            var users = await _userRepository.GetAllAsync();
+            return Ok(users);
+        }
     }
 }
