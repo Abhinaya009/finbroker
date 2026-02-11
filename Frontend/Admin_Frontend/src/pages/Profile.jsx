@@ -60,11 +60,30 @@ const Profile = () => {
     setIsLoading(true);
     setSuccess('');
 
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 800));
+    // TODO: REPLACE WITH API CALL
+    // HTTP Method: PUT
+    // Endpoint: /api/admin/change-password
+    // Purpose: Update admin user password
+    // Request Body: { adminId: string, currentPassword: string, newPassword: string }
+    // Expected Response: { success: boolean, message: string }
+    // Sample API call (commented out):
+    // const response = await fetch('/api/admin/change-password', {
+    //   method: 'PUT',
+    //   headers: {
+    //     'Content-Type': 'application/json',
+    //     'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+    //   },
+    //   body: JSON.stringify({
+    //     adminId: localStorage.getItem('adminId'),
+    //     currentPassword,
+    //     newPassword
+    //   })
+    // });
+    // const data = await response.json();
+    // if (data.success) { setSuccess('Password changed successfully!'); }
 
-    // In production, this would be an API call
-    // await updatePassword(currentPassword, newPassword);
+    // MOCK: Simulating API call
+    await new Promise(resolve => setTimeout(resolve, 800));
 
     setSuccess('Password changed successfully!');
     setCurrentPassword('');

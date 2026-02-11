@@ -9,7 +9,26 @@ const Login = () => {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  // Mock admin credentials (in production, this would be an API call)
+  // TODO: REPLACE WITH API CALL
+  // HTTP Method: POST
+  // Endpoint: /api/auth/login
+  // Purpose: Authenticate admin user with credentials
+  // Request Body: { adminId: string, password: string }
+  // Expected Response: { authToken: string, adminId: string, adminName: string, email: string, role: string }
+  // Sample API call (commented out):
+  // const response = await fetch('/api/auth/login', {
+  //   method: 'POST',
+  //   headers: { 'Content-Type': 'application/json' },
+  //   body: JSON.stringify({ adminId, password })
+  // });
+  // const data = await response.json();
+  // if (data.authToken) {
+  //   localStorage.setItem('authToken', data.authToken);
+  //   localStorage.setItem('adminId', data.adminId);
+  //   navigate('/dashboard');
+  // }
+
+  // MOCK DATA - Remove this when API is ready
   const VALID_ADMIN = {
     adminId: 'admin',
     password: 'admin123'
@@ -23,8 +42,9 @@ const Login = () => {
     // Simulate API call delay
     await new Promise(resolve => setTimeout(resolve, 500));
 
+    // MOCK: Simulating API validation. Replace with actual API call above.
     if (adminId === VALID_ADMIN.adminId && password === VALID_ADMIN.password) {
-      // Store auth token in localStorage (in production, use secure methods)
+      // Store auth token in localStorage (in production, use secure methods like httpOnly cookies)
       localStorage.setItem('authToken', 'admin-token-' + Date.now());
       localStorage.setItem('adminId', adminId);
       navigate('/dashboard');

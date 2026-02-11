@@ -29,6 +29,65 @@ import {
  * - View processed applications (approved & rejected)
  * - Tab-based navigation between different application types and statuses
  */
+
+// TODO: APPLICATIONS API INTEGRATION
+// This page manages bank and KYC application approvals
+//
+// 1. GET /api/applications/banks
+//    Purpose: Fetch all bank onboarding applications, optionally filtered by status
+//    Query Parameters: status (pending|approved|rejected), page, limit
+//    Expected Response: Array<{
+//      id: string,
+//      bankName: string,
+//      code: string,
+//      registrationNumber: string,
+//      email: string,
+//      phone: string,
+//      address: string,
+//      city: string,
+//      state: string,
+//      pincode: string,
+//      status: 'pending' | 'approved' | 'rejected',
+//      submissionDate: string,
+//      approvalDate?: string,
+//      rejectionDate?: string,
+//      rejectionReason?: string
+//    }>
+//
+// 2. GET /api/applications/kyc
+//    Purpose: Fetch all user KYC applications, optionally filtered by status
+//    Query Parameters: status (pending|approved|rejected), page, limit
+//    Expected Response: Array<{
+//      id: string,
+//      userId: string,
+//      userName: string,
+//      email: string,
+//      panNumber: string,
+//      aadharNumber: string,
+//      cibilScore: number,
+//      monthlyIncome: number,
+//      documentStatus: 'verified' | 'pending' | 'rejected',
+//      status: 'pending' | 'approved' | 'rejected',
+//      submissionDate: string,
+//      approvalDate?: string,
+//      rejectionDate?: string,
+//      rejectionReason?: string
+//    }>
+//
+// 3. PUT /api/applications/{type}/{applicationId}/approve
+//    HTTP Method: PUT
+//    Purpose: Approve a bank or KYC application
+//    URL Parameters: type (bank|kyc), applicationId (string)
+//    Request Body: { approvedBy: string, approvalNotes?: string }
+//    Expected Response: { success: boolean, message: string, approvalDate: string }
+//
+// 4. PUT /api/applications/{type}/{applicationId}/reject
+//    HTTP Method: PUT
+//    Purpose: Reject a bank or KYC application
+//    URL Parameters: type (bank|kyc), applicationId (string)
+//    Request Body: { reason: string, rejectionNotes?: string, rejectedBy: string }
+//    Expected Response: { success: boolean, message: string, rejectionDate: string }
+
 const Applications = () => {
   const [activeTab, setActiveTab] = useState('bank-pending');
   const [applicationsState, setApplicationsState] = useState({
@@ -48,6 +107,27 @@ const Applications = () => {
   const kycRejected = applicationsState.kyc.filter(app => app.status === 'rejected');
 
   const handleApprove = (applicationId, type) => {
+    // TODO: REPLACE WITH API CALL
+    // HTTP Method: PUT
+    // Endpoint: /api/applications/{type}/{applicationId}/approve
+    // Purpose: Approve a bank or KYC application
+    // URL Parameters: type (bank|kyc), applicationId (string)
+    // Request Body: { approvedBy: string, approvalNotes?: string }
+    // Expected Response: { success: boolean, message: string, approvalDate: string }
+    // Sample API call (commented out):
+    // const response = await fetch(`/api/applications/${type}/${applicationId}/approve`, {
+    //   method: 'PUT',
+    //   headers: {
+    //     'Content-Type': 'application/json',
+    //     'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+    //   },
+    //   body: JSON.stringify({
+    //     approvedBy: localStorage.getItem('adminId'),
+    //     approvalNotes: 'Approved by administrator'
+    //   })
+    // });
+
+    // MOCK: Show confirmation modal
     setConfirmAction({
       type: 'approve',
       applicationId,
@@ -71,6 +151,28 @@ const Applications = () => {
   };
 
   const handleReject = (applicationId, type) => {
+    // TODO: REPLACE WITH API CALL
+    // HTTP Method: PUT
+    // Endpoint: /api/applications/{type}/{applicationId}/reject
+    // Purpose: Reject a bank or KYC application
+    // URL Parameters: type (bank|kyc), applicationId (string)
+    // Request Body: { reason: string, rejectionNotes?: string, rejectedBy: string }
+    // Expected Response: { success: boolean, message: string, rejectionDate: string }
+    // Sample API call (commented out):
+    // const response = await fetch(`/api/applications/${type}/${applicationId}/reject`, {
+    //   method: 'PUT',
+    //   headers: {
+    //     'Content-Type': 'application/json',
+    //     'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+    //   },
+    //   body: JSON.stringify({
+    //     reason: 'Application does not meet requirements',
+    //     rejectionNotes: rejectionReason,
+    //     rejectedBy: localStorage.getItem('adminId')
+    //   })
+    // });
+
+    // MOCK: Show confirmation modal with reason input
     setConfirmAction({
       type: 'reject',
       applicationId,

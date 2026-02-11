@@ -4,6 +4,11 @@
  * Replace with real API calls in production
  */
 
+// TODO: REPLACE WITH API CALL
+// GET /api/dashboard/banks
+// Purpose: Fetch all banks with their metrics
+// Expected Response: Array<{id, name, code, logo, status, userCount, serviceCount, complaintCount, joinDate, monthlyGrowth}>
+
 export const BANKS_DATA = [
   {
     id: 1,
@@ -102,6 +107,11 @@ export const BANKS_DATA = [
     monthlyGrowth: 5,
   },
 ];
+
+// TODO: REPLACE WITH API CALL
+// GET /api/services
+// Purpose: Fetch all services across all banks
+// Expected Response: Array<{id, name, type, bankId, bankName, adoptionCount, interestRate, status, createdDate, minCibil, maxCibil}>
 
 export const SERVICES_DATA = [
   {
@@ -293,6 +303,11 @@ export const USERS_DATA = [
   },
 ];
 
+// TODO: REPLACE WITH API CALL
+// GET /api/dashboard/complaints
+// Purpose: Fetch complaint summary data for overview
+// Expected Response: Array<{id, userId, userName, bankName, complaintType, status, date, priority}>
+
 export const COMPLAINTS_DATA = [
   {
     id: 'CMP001',
@@ -425,12 +440,22 @@ export const RECENT_ACTIVITIES = [
   },
 ];
 
+// TODO: REPLACE WITH API CALL
+// GET /api/dashboard/ecosystem
+// Purpose: Fetch service ecosystem distribution by category
+// Expected Response: Array<{category: string, percentage: number}>
+
 export const ECOSYSTEM_DATA = [
   { name: 'Loans', value: 1210, color: '#4f46e5' },
   { name: 'Credit Cards', value: 430, color: '#0ea5e9' },
   { name: 'Savings', value: 650, color: '#10b981' },
   { name: 'FD', value: 320, color: '#f59e0b' },
 ];
+
+// TODO: REPLACE WITH API CALL
+// GET /api/dashboard/cibil-distribution
+// Purpose: Fetch CIBIL score distribution across user base
+// Expected Response: Array<{range: string, users: number, percentage: number}>
 
 export const CIBIL_DISTRIBUTION = [
   { range: '300-500', count: 450, percentage: 5 },
@@ -439,6 +464,11 @@ export const CIBIL_DISTRIBUTION = [
   { range: '700-800', count: 2100, percentage: 25 },
   { range: '800-900', count: 800, percentage: 10 },
 ];
+
+// TODO: REPLACE WITH API CALL
+// GET /api/dashboard/user-growth
+// Purpose: Fetch user growth metrics over time for trend analysis
+// Expected Response: Array<{month: string, users: number, newUsers: number, growth: number}>
 
 export const USER_GROWTH_DATA = [
   { month: 'Jan', users: 2400, services: 45, complaints: 12 },
@@ -449,6 +479,11 @@ export const USER_GROWTH_DATA = [
   { month: 'Jun', users: 24800, services: 185, complaints: 85 },
 ];
 
+// TODO: REPLACE WITH API CALL
+// GET /api/dashboard/bank-adoption
+// Purpose: Fetch bank adoption rates across the platform
+// Expected Response: Array<{bankName: string, adoptionRate: number}>
+
 export const BANK_ADOPTION = [
   { bankName: 'SBI', adoptionRate: 78 },
   { bankName: 'HDFC', adoptionRate: 72 },
@@ -457,6 +492,11 @@ export const BANK_ADOPTION = [
   { bankName: 'Kotak', adoptionRate: 75 },
   { bankName: 'Federal', adoptionRate: 82 },
 ];
+
+// TODO: REPLACE WITH API CALL
+// GET /api/dashboard/metrics
+// Purpose: Fetch key platform metrics for dashboard cards
+// Expected Response: Array<{title: string, value: string, icon: string, color: string, trend: object}>
 
 export const STATS_CARDS_DATA = [
   {
@@ -480,14 +520,13 @@ export const STATS_CARDS_DATA = [
     color: 'bg-sky-500',
     trend: { value: 45, isPositive: true },
   },
-  {
-    title: 'Trust Index',
-    value: '98%',
-    icon: '🛡️',
-    color: 'bg-emerald-600',
-    trend: { value: 2, isPositive: true },
-  },
 ];
+
+// TODO: REPLACE WITH API CALL
+// GET /api/applications/banks
+// Purpose: Fetch all bank onboarding applications
+// Query Parameters: status (pending|approved|rejected), page, limit
+// Expected Response: Array<{id, bankName, licenseNumber, email, phone, address, city, state, pincode, status, submissionDate, approvalDate?, rejectionReason?}>
 
 export const BANK_APPLICATIONS_DATA = [
   {
@@ -534,6 +573,12 @@ export const BANK_APPLICATIONS_DATA = [
     rejectionDate: '2024-04-13',
   },
 ];
+
+// TODO: REPLACE WITH API CALL
+// GET /api/applications/kyc
+// Purpose: Fetch all user KYC applications
+// Query Parameters: status (pending|approved|rejected), page, limit
+// Expected Response: Array<{id, userId, userName, email, panNumber, aadharNumber, cibilScore, monthlyIncome, status, submissionDate, approvalDate?, rejectionReason?}>
 
 export const USER_KYC_APPLICATIONS_DATA = [
   {

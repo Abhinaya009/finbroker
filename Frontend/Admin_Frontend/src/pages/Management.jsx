@@ -7,6 +7,30 @@ import {
 } from '../components/common/HierarchyComponents';
 import { PageHeader, SectionCard } from '../components/common';
 
+// TODO: MANAGEMENT API INTEGRATION
+// This page allows managing bank services and configurations
+//
+// 1. GET /api/banks/hierarchy
+//    Purpose: Fetch complete banks hierarchy with all categories and services
+//    Expected Response: Same structure as BANKS_HIERARCHY from mock data
+//
+// 2. PUT /api/banks/{bankId}/services/{serviceId}/status
+//    HTTP Method: PUT
+//    Purpose: Update status of a service (enable/disable)
+//    Request Body: { status: 'active' | 'inactive' }
+//    Expected Response: { success: boolean, message: string }
+//
+// 3. DELETE /api/banks/{bankId}/services/{serviceId}
+//    HTTP Method: DELETE
+//    Purpose: Discontinue/remove a service
+//    Expected Response: { success: boolean, message: string }
+//
+// 4. POST /api/banks/{bankId}/services
+//    HTTP Method: POST
+//    Purpose: Add new service to a bank
+//    Request Body: { name: string, type: string, details: object }
+//    Expected Response: { id: string, name: string, status: string }
+
 const Management = () => {
   const [currentLevel, setCurrentLevel] = useState('banks');
   const [selectedBank, setSelectedBank] = useState(null);
@@ -41,6 +65,14 @@ const Management = () => {
   };
 
   const handleDiscontinueService = (service) => {
+    // TODO: REPLACE WITH API CALL
+    // HTTP Method: PUT or DELETE
+    // Endpoint: /api/banks/{selectedBank.id}/services/{service.id}/discontinue
+    // Purpose: Discontinue a service offered by a bank
+    // Request Body: { reason: string, discontinueDate: string }
+    // Expected Response: { success: boolean, message: string }
+
+    // MOCK: Show confirmation modal
     setConfirmAction({
       type: 'discontinueService',
       service,
@@ -71,7 +103,6 @@ const Management = () => {
                 { label: 'Total Users', value: bank.totalUsers.toLocaleString() },
                 { label: 'Services', value: bank.totalServices },
                 { label: 'Status', value: bank.status.charAt(0).toUpperCase() + bank.status.slice(1) },
-                { label: 'Growth', value: `${bank.monthlyGrowth}%` },
               ]}
               onSelect={() => selectBank(bank)}
             />

@@ -10,17 +10,14 @@ import {
   EcosystemMixChart,
   BankAdoptionChart,
   CibilDistributionChart,
-  ComplaintsOverview,
   BanksOverview,
 } from '../components/dashboard';
-import ComplaintDesk from './ComplaintDesk';
 import {
   STATS_CARDS_DATA,
   USER_GROWTH_DATA,
   ECOSYSTEM_DATA,
   BANK_ADOPTION,
   CIBIL_DISTRIBUTION,
-  COMPLAINTS_DATA,
   BANKS_DATA,
 } from '../data/dummyData';
 import { ChevronRight } from 'lucide-react';
@@ -36,12 +33,62 @@ import { ChevronRight } from 'lucide-react';
  * - Bank adoption rates
  * - CIBIL score distribution
  * - Recent partner activities
- * - Complaint management overview
  * - Banks and services listings
  */
+
+// TODO: DASHBOARD DATA API INTEGRATION
+// This dashboard requires multiple API calls to fetch data:
+//
+// 1. GET /api/dashboard/metrics
+//    Purpose: Fetch platform metrics (total users, banks, applications, growth)
+//    Expected Response: {
+//      totalUsers: number,
+//      totalBanks: number,
+//      pendingApplications: number,
+//      monthlyGrowth: number,
+//      trendArrow: 'up' | 'down',
+//      ...other metrics
+//    }
+//
+// 2. GET /api/dashboard/user-growth
+//    Purpose: Fetch user growth chart data over time
+//    Expected Response: Array<{ month: string, users: number, growth: number }>
+//
+// 3. GET /api/dashboard/ecosystem
+//    Purpose: Fetch service ecosystem distribution
+//    Expected Response: Array<{ category: string, count: number, percentage: number }>
+//
+// 4. GET /api/dashboard/bank-adoption
+//    Purpose: Fetch bank adoption rates
+//    Expected Response: Array<{ bankName: string, adoptionRate: number, users: number }>
+//
+// 5. GET /api/dashboard/cibil-distribution
+//    Purpose: Fetch CIBIL score distribution data
+//    Expected Response: Array<{ scoreRange: string, count: number, percentage: number }>
+
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('overview');
+
+  // TODO: Add useEffect hook to fetch all dashboard data from APIs
+  // useEffect(() => {
+  //   const fetchDashboardData = async () => {
+  //     const authToken = localStorage.getItem('authToken');
+  //     try {
+  //       const [metrics, growth, ecosystem, adoption, cibil] = await Promise.all([
+  //         fetch('/api/dashboard/metrics', { headers: { 'Authorization': `Bearer ${authToken}` } }),
+  //         fetch('/api/dashboard/user-growth', { headers: { 'Authorization': `Bearer ${authToken}` } }),
+  //         fetch('/api/dashboard/ecosystem', { headers: { 'Authorization': `Bearer ${authToken}` } }),
+  //         fetch('/api/dashboard/bank-adoption', { headers: { 'Authorization': `Bearer ${authToken}` } }),
+  //         fetch('/api/dashboard/cibil-distribution', { headers: { 'Authorization': `Bearer ${authToken}` } })
+  //       ]);
+  //       // Process responses and update state
+  //     } catch (error) {
+  //       console.error('Failed to fetch dashboard data:', error);
+  //     }
+  //   };
+  //   fetchDashboardData();
+  // }, []);
 
   return (
     <div className="space-y-10 animate-in fade-in duration-500 pb-20">
@@ -89,23 +136,6 @@ const AdminDashboard = () => {
             </div>
           </button>
 
-          {/* Platform Products */}
-          <button
-            onClick={() => navigate('/platform-products')}
-            className="bg-white rounded-[24px] p-6 border border-slate-200 hover:border-indigo-400 transition-all hover:shadow-lg text-left"
-          >
-            <div className="flex items-start gap-4">
-              <span className="text-4xl">📦</span>
-              <div className="flex-1">
-                <h3 className="text-lg font-black text-slate-900 mb-2">Platform Products</h3>
-                <p className="text-sm text-slate-600 mb-4">Manage all product categories</p>
-                <div className="flex items-center gap-2 text-indigo-600 font-semibold text-sm">
-                  Explore <ChevronRight size={16} />
-                </div>
-              </div>
-            </div>
-          </button>
-
           {/* Applications */}
           <button
             onClick={() => navigate('/applications')}
@@ -129,8 +159,7 @@ const AdminDashboard = () => {
       <div className="flex gap-4 border-b border-slate-200 bg-white rounded-t-[24px] p-6">
         {[
           { id: 'overview', label: 'Overview' },
-          { id: 'analytics', label: 'Analytics' },
-          { id: 'complaint-desk', label: 'Complaint Desk' }
+          { id: 'analytics', label: 'Analytics' }
         ].map(tab => (
           <button
             key={tab.id}
@@ -153,13 +182,6 @@ const AdminDashboard = () => {
           <div className="grid lg:grid-cols-1 gap-10">
             <EcosystemMixChart data={ECOSYSTEM_DATA} />
           </div>
-
-          {/* Complaints Overview */}
-          <div>
-            <SectionCard title="Complaint Management Overview">
-              <ComplaintsOverview complaints={COMPLAINTS_DATA} />
-            </SectionCard>
-          </div>
         </div>
       )}
 
@@ -174,11 +196,6 @@ const AdminDashboard = () => {
             <CibilDistributionChart data={CIBIL_DISTRIBUTION} />
           </div>
         </div>
-      )}
-
-      {/* Complaint Desk Tab */}
-      {activeTab === 'complaint-desk' && (
-        <ComplaintDesk />
       )}
     </div>
   );

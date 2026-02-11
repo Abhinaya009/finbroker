@@ -4,6 +4,61 @@
  * This file contains all onboarded banks with their product offerings
  */
 
+// TODO: REPLACE WITH API CALL
+// GET /api/banks/hierarchy
+// Purpose: Fetch complete banks hierarchy with all categories, subcategories, and services
+// Query Parameters: (optional) bankId, categoryId, page, limit
+// Expected Response: Array<{
+//   id: string,
+//   name: string,
+//   code: string,
+//   logo: string,
+//   status: 'active' | 'inactive',
+//   joinDate: string,
+//   totalUsers: number,
+//   totalServices: number,
+//   monthlyGrowth: number,
+//   categories: Array<{
+//     id: string,
+//     name: string,
+//     icon: string,
+//     description: string,
+//     subCategories: Array<{
+//       id: string,
+//       name: string,
+//       description: string,
+//       services: Array<{
+//         id: string,
+//         name: string,
+//         status: 'active' | 'inactive',
+//         users: number,
+//         interestRate?: string,
+//         maxLimit?: string,
+//         maxAmount?: string,
+//         minCibil?: number,
+//         minIncome?: string,
+//         onboardingDate: string
+//       }>
+//     }>
+//   }>
+// }>
+//
+// Sample Hook for fetching banks hierarchy (commented out):
+// useEffect(() => {
+//   const fetchBanksHierarchy = async () => {
+//     try {
+//       const response = await fetch('/api/banks/hierarchy', {
+//         headers: { 'Authorization': `Bearer ${localStorage.getItem('authToken')}` }
+//       });
+//       const data = await response.json();
+//       setBanksData(data);
+//     } catch (error) {
+//       console.error('Failed to fetch banks hierarchy:', error);
+//     }
+//   };
+//   fetchBanksHierarchy();
+// }, []);
+
 export const BANKS_HIERARCHY = [
   {
     id: 'bank-001',
