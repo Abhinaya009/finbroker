@@ -1,6 +1,0 @@
-<Solution>
-  <Project Path="AdminService/AdminService.csproj" Id="560ddf1e-bfd3-4175-bb84-06198431c276" />
-  <Project Path="BankService/BankService.csproj" />
-  <Project Path="ServiceCatalog/ServiceCatalog.csproj" />
-  <Project Path="UserService/UserService.csproj" />
-</Solution>
